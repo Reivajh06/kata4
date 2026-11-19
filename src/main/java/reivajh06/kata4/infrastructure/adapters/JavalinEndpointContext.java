@@ -1,0 +1,43 @@
+package reivajh06.kata4.infrastructure.adapters;
+
+import io.javalin.http.Context;
+import reivajh06.kata4.architecture.domain.HttpStatus;
+import reivajh06.kata4.architecture.ports.EndpointContext;
+
+import java.util.List;
+import java.util.Map;
+
+public class JavalinEndpointContext implements EndpointContext {
+
+	private final Context context;
+
+	public JavalinEndpointContext(Context context) {
+		this.context = context;
+	}
+
+	@Override
+	public Map<String, String> pathParams() {
+		return context.pathParamMap();
+	}
+
+	@Override
+	public Map<String, List<String>> queryParams() {
+		return context.queryParamMap();
+	}
+
+	@Override
+	public String body() {
+		return context.body();
+	}
+
+	@Override
+	public EndpointContext setStatus(HttpStatus status) {
+		context.status();
+		return this;
+	}
+
+	@Override
+	public void sendResponse(String body) {
+		context.result(body);
+	}
+}

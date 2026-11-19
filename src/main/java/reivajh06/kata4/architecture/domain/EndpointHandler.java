@@ -28,22 +28,22 @@ public class EndpointHandler<I, O> {
 
 			if(output == null) return;
 
-			ctx.status(HttpStatus.OK);
-			ctx.response(jsonHandler.serialize(output));
+			ctx.setStatus(HttpStatus.OK)
+					.sendResponse(jsonHandler.serialize(output));
 
 		} catch(ApiException e) {
-			ctx.status(e.status());
-			ctx.response(jsonHandler.serialize(Map.of(
+			ctx.setStatus(e.status())
+					.sendResponse(jsonHandler.serialize(Map.of(
 					"error", e.status().name(),
 					"message",  e.getMessage()
 			)));
 
 		} catch(Exception e) {
-			ctx.status(HttpStatus.BAD_REQUEST);
-			ctx.response(jsonHandler.serialize(Map.of(
-					"error", HttpStatus.BAD_REQUEST.name(),
-					"message",  "Unexpected exception occurred while processing request"
-			)));
+			ctx.setStatus(HttpStatus.BAD_REQUEST)
+					.sendResponse(jsonHandler.serialize(Map.of(
+							"error", HttpStatus.BAD_REQUEST.name(),
+							"message",  "Unexpected exception occurred while processing request"
+					)));
 		}
 	}
 }

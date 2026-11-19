@@ -13,7 +13,7 @@ public interface EndpointContext {
 
 	String body();
 
-	void status(HttpStatus status);
+	EndpointContext setStatus(HttpStatus status);
 
-	void response(String body);
+	void sendResponse(String body);
 }
