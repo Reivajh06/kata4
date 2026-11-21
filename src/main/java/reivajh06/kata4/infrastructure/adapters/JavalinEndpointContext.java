@@ -42,6 +42,6 @@ public class JavalinEndpointContext implements EndpointContext {
 
 	@Override
 	public void sendResponse(String body) {
-		context.result(body);
+		context.contentType("application/json").result(body);
 	}
 }
