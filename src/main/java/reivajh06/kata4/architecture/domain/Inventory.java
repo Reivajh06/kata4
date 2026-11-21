@@ -8,6 +8,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class Inventory {
 
+	public static final int NOT_SOLD = -1;
+
 	private final Map<Product, Integer> products;
 
 	public Inventory() {
@@ -20,8 +22,19 @@ public class Inventory {
 				.toList();
 	}
 
-	public int stockOf(Product product) {
+	public boolean isProductSold(String productName) {
+		return products.entrySet().stream()
+				.anyMatch(e -> e.getKey().name().equals(productName));
+	}
+
+	public int stocksOf(Product product) {
 		return products.getOrDefault(product, 0);
+	}
+
+	public int stocksOf(String productName) {
+		if(!isProductSold(productName)) return NOT_SOLD;
+
+		return products.get(catalog().stream().filter(p -> p.name().equals(productName)).findFirst().get());
 	}
 
 	public void add(Product product) {

@@ -1,4 +1,6 @@
 package reivajh06.kata4.architecture.domain.dtos;
 
-public record ObtainProductStocksResponse(String name, int stocks) {
+import reivajh06.kata4.architecture.domain.model.Product;
+
+public record ObtainProductStocksResponse(Product product, int stocks) {
 }
