@@ -9,9 +9,13 @@ import java.util.Map;
 
 public class JavalinEndpointContext implements EndpointContext {
 
+	public static JavalinEndpointContext of(Context context) {
+		return new JavalinEndpointContext(context);
+	}
+
 	private final Context context;
 
-	public JavalinEndpointContext(Context context) {
+	private JavalinEndpointContext(Context context) {
 		this.context = context;
 	}
 

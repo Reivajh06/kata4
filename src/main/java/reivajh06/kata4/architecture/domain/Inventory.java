@@ -14,6 +14,16 @@ public class Inventory {
 		this.products = new ConcurrentHashMap<>();
 	}
 
+	public List<Product> catalog() {
+		return products.keySet().stream()
+				.filter(p -> products.get(p) > 0)
+				.toList();
+	}
+
+	public int stockOf(Product product) {
+		return products.getOrDefault(product, 0);
+	}
+
 	public void add(Product product) {
 		products.merge(product, 1, Integer::sum);
 	}
@@ -22,7 +32,15 @@ public class Inventory {
 		products.forEach(this::add);
 	}
 
-	public boolean remove(Product product) {
+	public boolean decreaseStock(Product product, int amount) {
+		if(products.get(product) == null || amount <= 0) return false;
+		if(products.get(product) - 1 < 0) return false;
+
+		products.replace(product, products.get(product) - amount);
+		return true;
+	}
+
+	public boolean discontinue(Product product) {
 		return products.remove(product) != null;
 	}
 }
