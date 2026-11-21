@@ -36,7 +36,7 @@ public class JavalinEndpointContext implements EndpointContext {
 
 	@Override
 	public EndpointContext setStatus(HttpStatus status) {
-		context.status();
+		context.status(status.code());
 		return this;
 	}
 

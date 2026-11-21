@@ -16,6 +16,11 @@ public class Inventory {
 		this.products = new ConcurrentHashMap<>();
 	}
 
+	public void setCatalog(List<Product> catalog) {
+		products.clear();
+		addAll(catalog);
+	}
+
 	public List<Product> catalog() {
 		return products.keySet().stream()
 				.filter(p -> products.get(p) > 0)
@@ -29,12 +34,6 @@ public class Inventory {
 
 	public int stocksOf(Product product) {
 		return products.getOrDefault(product, 0);
-	}
-
-	public int stocksOf(String productName) {
-		if(!isProductSold(productName)) return NOT_SOLD;
-
-		return products.get(catalog().stream().filter(p -> p.name().equals(productName)).findFirst().get());
 	}
 
 	public void add(Product product) {

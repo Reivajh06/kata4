@@ -51,9 +51,4 @@ public class ObtainProductStocksOperator implements EndpointOperator<Void, Obtai
 	private void validatePathParam(String param, String paramName) {
 		if(param == null) throw new ApiException(HttpStatus.BAD_REQUEST, "Product %s is required".formatted(paramName));
 	}
-
-	@Override
-	public Void deserializeBody(String body) {
-		return null;
-	}
 }

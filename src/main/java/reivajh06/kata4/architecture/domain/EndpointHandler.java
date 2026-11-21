@@ -9,21 +9,33 @@ import java.util.Map;
 
 public class EndpointHandler<I, O> {
 
+	public static <I, O> EndpointHandler<I, O> of(EndpointOperator<I, O> operator, Class<I> inputType, JsonHandler jsonHandler) {
+		return new EndpointHandler<>(operator, inputType, jsonHandler);
+	}
+
 	public static <I, O> EndpointHandler<I, O> of(EndpointOperator<I, O> operator, JsonHandler jsonHandler) {
 		return new EndpointHandler<>(operator, jsonHandler);
 	}
 
 	private final EndpointOperator<I, O> operator;
+	private final Class<I> inputType;
 	private final JsonHandler jsonHandler;
+
+	private EndpointHandler(EndpointOperator<I, O> operator, Class<I> inputType, JsonHandler jsonHandler) {
+		this.operator = operator;
+		this.inputType = inputType;
+		this.jsonHandler = jsonHandler;
+	}
 
 	private EndpointHandler(EndpointOperator<I, O> operator, JsonHandler jsonHandler) {
 		this.operator = operator;
+		this.inputType = (Class<I>) Void.class;
 		this.jsonHandler = jsonHandler;
 	}
 
 	public void handle(EndpointContext ctx) {
 		try {
-			I input = operator.deserializeBody(ctx.body());
+			I input = jsonHandler.deserialize(ctx.body(), inputType);
 			O output = operator.run(ctx, input);
 
 			if(output == null) return;

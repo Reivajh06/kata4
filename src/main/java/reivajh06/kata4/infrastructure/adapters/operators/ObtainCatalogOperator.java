@@ -20,9 +20,4 @@ public class ObtainCatalogOperator implements EndpointOperator<Void, ObtainCatal
 	public ObtainCatalogResponse run(EndpointContext ctx, Void input) {
 		return new ObtainCatalogResponse(productSupplier.get());
 	}
-
-	@Override
-	public Void deserializeBody(String body) {
-		return null;
-	}
 }
