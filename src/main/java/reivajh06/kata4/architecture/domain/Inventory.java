@@ -44,11 +44,11 @@ public class Inventory {
 		products.forEach(this::add);
 	}
 
-	public boolean decreaseStock(Product product, int amount) {
-		if(products.get(product) == null || amount <= 0) return false;
+	public boolean modifyStocksOf(Product product, int stocks) {
+		if(products.get(product) == null || stocks < 0) return false;
 		if(products.get(product) - 1 < 0) return false;
 
-		products.replace(product, products.get(product) - amount);
+		products.replace(product, stocks);
 		return true;
 	}
 

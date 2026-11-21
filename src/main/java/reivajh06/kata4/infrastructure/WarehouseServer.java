@@ -5,12 +5,10 @@ import io.javalin.config.JavalinConfig;
 import io.javalin.http.staticfiles.Location;
 import reivajh06.kata4.architecture.domain.EndpointHandler;
 import reivajh06.kata4.architecture.domain.Inventory;
+import reivajh06.kata4.architecture.domain.dtos.UpdateProductRequest;
 import reivajh06.kata4.architecture.ports.JsonHandler;
 import reivajh06.kata4.infrastructure.adapters.JavalinEndpointContext;
-import reivajh06.kata4.infrastructure.adapters.operators.DiscontinueProductOperator;
-import reivajh06.kata4.infrastructure.adapters.operators.ObtainCatalogOperator;
-import reivajh06.kata4.infrastructure.adapters.operators.ObtainProductStocksOperator;
-import reivajh06.kata4.infrastructure.adapters.operators.UpdateCatalogOperator;
+import reivajh06.kata4.infrastructure.adapters.operators.*;
 import reivajh06.kata4.architecture.domain.dtos.UpdateCatalogRequest;
 
 public class WarehouseServer {
@@ -42,6 +40,10 @@ public class WarehouseServer {
 				"/warehouse/catalog/update",
 				c -> EndpointHandler.of(new UpdateCatalogOperator(inventory::setCatalog), UpdateCatalogRequest.class, jsonHandler).handle(JavalinEndpointContext.of(c))
 		);
+		config.routes.put(
+				"/warehouse/products/update",
+				c -> EndpointHandler.of(new UpdateProductOperator(inventory::modifyStocksOf), UpdateProductRequest.class, jsonHandler).handle(JavalinEndpointContext.of(c))
+				);
 
 		config.routes.delete(
 				"/warehouse/products/delete/{name}/{brand}/{category}",
