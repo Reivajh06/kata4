@@ -1,6 +1,4 @@
-package reivajh06.kata4.architecture.domain.exceptions;
-
-import reivajh06.kata4.architecture.domain.HttpStatus;
+package reivajh06.kata4.infrastructure;
 
 public class ApiException extends RuntimeException {
 

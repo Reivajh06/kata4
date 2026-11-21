@@ -1,8 +1,8 @@
 package reivajh06.kata4.infrastructure.adapters.operators;
 
-import reivajh06.kata4.architecture.domain.HttpStatus;
-import reivajh06.kata4.architecture.domain.dtos.ProductsByCategoryResponse;
-import reivajh06.kata4.architecture.domain.exceptions.ApiException;
+import reivajh06.kata4.infrastructure.HttpStatus;
+import reivajh06.kata4.infrastructure.dtos.ProductsByCategoryResponse;
+import reivajh06.kata4.infrastructure.ApiException;
 import reivajh06.kata4.architecture.domain.model.Product;
 import reivajh06.kata4.architecture.domain.model.ProductCategory;
 import reivajh06.kata4.architecture.ports.EndpointContext;

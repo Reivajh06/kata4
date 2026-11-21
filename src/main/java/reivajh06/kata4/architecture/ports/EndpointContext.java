@@ -1,6 +1,6 @@
 package reivajh06.kata4.architecture.ports;
 
-import reivajh06.kata4.architecture.domain.HttpStatus;
+import reivajh06.kata4.infrastructure.HttpStatus;
 
 import java.util.List;
 import java.util.Map;

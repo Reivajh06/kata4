@@ -3,13 +3,12 @@ package reivajh06.kata4.infrastructure;
 import io.javalin.Javalin;
 import io.javalin.config.JavalinConfig;
 import io.javalin.http.staticfiles.Location;
-import reivajh06.kata4.architecture.domain.EndpointHandler;
 import reivajh06.kata4.architecture.domain.Inventory;
-import reivajh06.kata4.architecture.domain.dtos.UpdateProductRequest;
+import reivajh06.kata4.infrastructure.dtos.UpdateProductRequest;
 import reivajh06.kata4.architecture.ports.JsonHandler;
 import reivajh06.kata4.infrastructure.adapters.JavalinEndpointContext;
 import reivajh06.kata4.infrastructure.adapters.operators.*;
-import reivajh06.kata4.architecture.domain.dtos.UpdateCatalogRequest;
+import reivajh06.kata4.infrastructure.dtos.UpdateCatalogRequest;
 
 public class WarehouseServer {
 

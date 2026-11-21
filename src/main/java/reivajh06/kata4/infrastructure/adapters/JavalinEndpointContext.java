@@ -1,7 +1,7 @@
 package reivajh06.kata4.infrastructure.adapters;
 
 import io.javalin.http.Context;
-import reivajh06.kata4.architecture.domain.HttpStatus;
+import reivajh06.kata4.infrastructure.HttpStatus;
 import reivajh06.kata4.architecture.ports.EndpointContext;
 
 import java.util.List;

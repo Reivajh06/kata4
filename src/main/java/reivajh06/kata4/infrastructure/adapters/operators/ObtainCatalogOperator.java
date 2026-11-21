@@ -1,6 +1,6 @@
 package reivajh06.kata4.infrastructure.adapters.operators;
 
-import reivajh06.kata4.architecture.domain.dtos.ObtainCatalogResponse;
+import reivajh06.kata4.infrastructure.dtos.ObtainCatalogResponse;
 import reivajh06.kata4.architecture.domain.model.Product;
 import reivajh06.kata4.architecture.ports.EndpointContext;
 import reivajh06.kata4.architecture.ports.EndpointOperator;
