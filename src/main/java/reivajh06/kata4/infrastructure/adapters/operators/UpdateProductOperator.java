@@ -4,7 +4,7 @@ import reivajh06.kata4.infrastructure.HttpStatus;
 import reivajh06.kata4.infrastructure.dtos.UpdateProductRequest;
 import reivajh06.kata4.infrastructure.ApiException;
 import reivajh06.kata4.architecture.domain.model.Product;
-import reivajh06.kata4.architecture.ports.EndpointContext;
+import reivajh06.kata4.infrastructure.EndpointContext;
 import reivajh06.kata4.architecture.ports.EndpointOperator;
 
 import java.util.function.BiPredicate;

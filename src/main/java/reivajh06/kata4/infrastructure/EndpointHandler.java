@@ -1,6 +1,5 @@
 package reivajh06.kata4.infrastructure;
 
-import reivajh06.kata4.architecture.ports.EndpointContext;
 import reivajh06.kata4.architecture.ports.EndpointOperator;
 import reivajh06.kata4.architecture.ports.JsonHandler;
 
