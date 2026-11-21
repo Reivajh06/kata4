@@ -39,7 +39,7 @@ public class DiscontinueProductOperator implements EndpointOperator<Void, Void> 
 		Product product = new Product(name, productCategory, brand);
 
 		if(!discontinueOperation.test(product)) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "This product is already discontinued or has never been sold");
+			throw new ApiException(HttpStatus.NOT_FOUND, "This product is already discontinued or has never been sold");
 		}
 
 		return null;

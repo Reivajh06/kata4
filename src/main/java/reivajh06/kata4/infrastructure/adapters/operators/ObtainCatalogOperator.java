@@ -6,18 +6,20 @@ import reivajh06.kata4.architecture.ports.EndpointContext;
 import reivajh06.kata4.architecture.ports.EndpointOperator;
 
 import java.util.List;
-import java.util.function.Supplier;
+import java.util.function.Function;
 
 public class ObtainCatalogOperator implements EndpointOperator<Void, ObtainCatalogResponse> {
 
-	private final Supplier<List<Product>> productSupplier;
+	private final Function<Boolean, List<Product>> productSupplier;
 
-	public ObtainCatalogOperator(Supplier<List<Product>> productSupplier) {
+	public ObtainCatalogOperator(Function<Boolean, List<Product>> productSupplier) {
 		this.productSupplier = productSupplier;
 	}
 
 	@Override
 	public ObtainCatalogResponse run(EndpointContext ctx, Void input) {
-		return new ObtainCatalogResponse(productSupplier.get());
+		boolean allProducts = ctx.queryParams().getOrDefault("all", List.of()).contains("true");
+
+		return new ObtainCatalogResponse(productSupplier.apply(allProducts));
 	}
 }

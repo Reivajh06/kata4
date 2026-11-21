@@ -22,9 +22,9 @@ public class UpdateProductOperator implements EndpointOperator<UpdateProductRequ
 		Product product = request.product();
 		int stock = request.stock();
 
-		if(stock < 0) throw new ApiException(HttpStatus.FORBIDDEN, "Cannot update product's stocks with a stock quantity less than zero");
+		if(stock < 0) throw new ApiException(HttpStatus.BAD_REQUEST, "Cannot update product's stocks with a stock quantity less than zero");
 		if(!productUpdater.test(product, stock)) {
-			throw new ApiException(HttpStatus.FORBIDDEN, "Failed to update product %s with stock quantity of %s".formatted(product.name(), stock));
+			throw new ApiException(HttpStatus.NOT_FOUND, "Failed to update product %s with stock quantity of %s".formatted(product.name(), stock));
 		}
 
 		return null;

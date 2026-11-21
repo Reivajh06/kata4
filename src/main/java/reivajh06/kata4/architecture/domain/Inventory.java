@@ -1,6 +1,7 @@
 package reivajh06.kata4.architecture.domain;
 
 import reivajh06.kata4.architecture.domain.model.Product;
+import reivajh06.kata4.architecture.domain.model.ProductCategory;
 
 import java.util.List;
 import java.util.Map;
@@ -21,19 +22,20 @@ public class Inventory {
 		addAll(catalog);
 	}
 
-	public List<Product> catalog() {
+	public List<Product> catalog(boolean allProducts) {
 		return products.keySet().stream()
-				.filter(p -> products.get(p) > 0)
+				.filter(p -> allProducts || products.get(p) > 0)
 				.toList();
 	}
 
-	public boolean isProductSold(String productName) {
-		return products.entrySet().stream()
-				.anyMatch(e -> e.getKey().name().equals(productName));
+	public List<Product> productsByCategory(ProductCategory category) {
+		return catalog(false).stream()
+				.filter(p -> p.type() == category)
+				.toList();
 	}
 
 	public int stocksOf(Product product) {
-		return products.getOrDefault(product, 0);
+		return products.getOrDefault(product, NOT_SOLD);
 	}
 
 	public void add(Product product) {
@@ -46,7 +48,6 @@ public class Inventory {
 
 	public boolean modifyStocksOf(Product product, int stocks) {
 		if(products.get(product) == null || stocks < 0) return false;
-		if(products.get(product) - 1 < 0) return false;
 
 		products.replace(product, stocks);
 		return true;

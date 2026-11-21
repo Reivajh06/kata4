@@ -35,7 +35,7 @@ public class EndpointHandler<I, O> {
 
 	public void handle(EndpointContext ctx) {
 		try {
-			I input = jsonHandler.deserialize(ctx.body(), inputType);
+			I input = parseBody(ctx.body());
 			O output = operator.run(ctx, input);
 
 			if(output == null) return;
@@ -51,11 +51,25 @@ public class EndpointHandler<I, O> {
 			)));
 
 		} catch(Exception e) {
-			ctx.setStatus(HttpStatus.BAD_REQUEST)
+			ctx.setStatus(HttpStatus.INTERNAL_SERVER_ERROR)
 					.sendResponse(jsonHandler.serialize(Map.of(
-							"error", HttpStatus.BAD_REQUEST.name(),
+							"error", HttpStatus.INTERNAL_SERVER_ERROR.name(),
 							"message",  "Unexpected exception occurred while processing request"
 					)));
 		}
+	}
+
+	private I parseBody(String body) {
+		if(inputType == Void.class) return null;
+
+		I input;
+		try {
+			input = jsonHandler.deserialize(body, inputType);
+		} catch(Exception e) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Request body is not valid JSON");
+		}
+
+		if(input == null) throw new ApiException(HttpStatus.BAD_REQUEST, "Request body is required");
+		return input;
 	}
 }

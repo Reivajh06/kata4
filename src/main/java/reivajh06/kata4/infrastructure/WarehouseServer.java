@@ -33,6 +33,10 @@ public class WarehouseServer {
 				c -> EndpointHandler.of(new ObtainCatalogOperator(inventory::catalog), jsonHandler).handle(JavalinEndpointContext.of(c))
 		);
 		config.routes.get(
+				"/warehouse/catalog/{category}",
+				c -> EndpointHandler.of(new ProductsByCategoryOperator(inventory::productsByCategory), jsonHandler).handle(JavalinEndpointContext.of(c))
+		);
+		config.routes.get(
 				"/warehouse/stocks/{name}/{brand}/{category}",
 				c -> EndpointHandler.of(new ObtainProductStocksOperator(inventory::stocksOf), jsonHandler).handle(JavalinEndpointContext.of(c))
 		);
