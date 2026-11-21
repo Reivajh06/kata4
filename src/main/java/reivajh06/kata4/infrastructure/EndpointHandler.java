@@ -1,8 +1,5 @@
 package reivajh06.kata4.infrastructure;
 
-import reivajh06.kata4.architecture.ports.EndpointOperator;
-import reivajh06.kata4.architecture.ports.JsonHandler;
-
 import java.util.Map;
 
 public class EndpointHandler<I, O> {

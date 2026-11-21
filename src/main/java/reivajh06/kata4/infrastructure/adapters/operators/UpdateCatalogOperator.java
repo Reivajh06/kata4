@@ -3,7 +3,7 @@ package reivajh06.kata4.infrastructure.adapters.operators;
 import reivajh06.kata4.infrastructure.dtos.UpdateCatalogRequest;
 import reivajh06.kata4.architecture.domain.model.Product;
 import reivajh06.kata4.infrastructure.EndpointContext;
-import reivajh06.kata4.architecture.ports.EndpointOperator;
+import reivajh06.kata4.infrastructure.EndpointOperator;
 
 import java.util.List;
 import java.util.function.Consumer;

@@ -6,7 +6,7 @@ import reivajh06.kata4.infrastructure.ApiException;
 import reivajh06.kata4.architecture.domain.model.Product;
 import reivajh06.kata4.architecture.domain.model.ProductCategory;
 import reivajh06.kata4.infrastructure.EndpointContext;
-import reivajh06.kata4.architecture.ports.EndpointOperator;
+import reivajh06.kata4.infrastructure.EndpointOperator;
 
 import java.util.List;
 import java.util.function.Function;

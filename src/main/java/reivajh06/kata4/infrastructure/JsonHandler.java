@@ -1,4 +1,4 @@
-package reivajh06.kata4.architecture.ports;
+package reivajh06.kata4.infrastructure;
 
 public interface JsonHandler {
 

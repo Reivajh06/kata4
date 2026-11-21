@@ -69,33 +69,63 @@ enum ProductCategory { BOOKS, ELECTRONICS, VIDEO_GAMES, FURNITURE, ... }
 
 The data lives in memory, so it is lost when the server stops.
 
-## Architecture: ports and adapters (hexagonal)
+## Architecture: three layers, ports and adapters
 
-```
-               ┌──────────────────── architecture ────────────────────┐
-  HTTP         │                                                      │
- request ──▶ JavalinEndpointContext ──▶ EndpointHandler ──▶ Operator ──▶ Inventory
- (Javalin)     │   (adapter)          (parses body,       (use case    (domain)
-               │                       maps errors to      input/output)
-               │                       status codes)                  │
- response ◀────┼── JSON ◀── GsonJsonHandler (adapter) ◀───────────────┘
-               └──────────────────────────────────────────────────────┘
-```
+The service is split into three layers. Each one answers a single question:
 
-| Layer | Classes | Responsibility |
+| Layer | Question it answers | Knows about |
 |---|---|---|
-| **Domain** | `Product`, `ProductCategory`, `Inventory` | Warehouse rules. No Javalin, no Gson. |
-| **Ports** (interfaces) | `EndpointContext`, `JsonHandler`, `EndpointOperator` | What the application needs from the outside: read a request and write a response, convert JSON, run an operation. |
-| **Application** | `EndpointHandler`, `ApiException`, `HttpStatus`, DTOs | Runs an operator: parses the body into the expected DTO, sends the result as JSON, and turns errors into status codes (400 / 404 / 500). |
-| **Adapters** (infrastructure) | `JavalinEndpointContext`, `GsonJsonHandler`, `*Operator` | Javalin and Gson implementations of the ports, and one operator per route. Each operator reads path or query parameters, validates them, and calls `Inventory`. |
-| **Composition** | `WarehouseServer`, `Main` | Registers the routes and wires each operator to the `Inventory` method it uses. |
+| **Domain** | What is a warehouse and what can it do? | Nothing outside itself |
+| **API (HTTP contract)** | What does the service promise its clients? | HTTP concepts (routes, status codes, DTOs), but no framework |
+| **Technology adapters** | Which libraries carry out that contract? | Javalin, Gson |
 
-Why it is built this way:
+Dependencies only point **inward**. The domain imports nothing from the other layers, and the API layer never imports Javalin or Gson.
 
-- **Javalin stays at the edge.** Only `JavalinEndpointContext` and `WarehouseServer` import Javalin. Switching the web framework means writing a new `EndpointContext` adapter.
-- **Gson stays at the edge.** Only `GsonJsonHandler` imports Gson. Everything else uses the `JsonHandler` port.
-- **Operators don't know about the inventory class.** They receive a function (`inventory::stocksOf`, `inventory::discontinue`, …), so each one depends on exactly the operation it needs.
-- **The logic is testable without a server.** The tests use a fake `EndpointContext`, so they never start Javalin.
+```
+Technology adapters   ──▶   API (HTTP contract)        ──▶   Domain
+────────────────────        ─────────────────────────        ───────────────
+JavalinEndpointContext      EndpointContext   (port)         Inventory
+GsonJsonHandler             JsonHandler       (port)         Product
+WarehouseServer             EndpointOperator  (port)         ProductCategory
+                            EndpointHandler
+                            *Operator
+                            HttpStatus, ApiException, DTOs
+
+──▶  "depends on"
+```
+
+### Domain: `architecture/domain`
+
+`Inventory`, `Product`, `ProductCategory`.
+
+This layer holds the warehouse rules: stock counting, filtering the catalog, changing stock and discontinuing products. It has no HTTP or JSON concepts. It also needs nothing from outside: the data lives in memory, so the domain has **no ports of its own**. If the inventory had to be saved to a file or a database, that would be its first port (for example a `ProductRepository` interface owned by the domain).
+
+### API (HTTP contract): `infrastructure`
+
+| Classes | Role |
+|---|---|
+| `EndpointContext`, `JsonHandler`, `EndpointOperator` | **Ports.** The interfaces this layer needs: read a request and write a response, convert JSON, run an operation. |
+| `EndpointHandler` | Runs any operator in the same way. It parses the body into the expected DTO, serializes the result, and turns errors into status codes: `400` invalid input, `404` missing resource, `500` unexpected error. |
+| `adapters/operators/*Operator` | One per route. Each reads its path or query parameters, validates them, and calls the domain. |
+| `HttpStatus`, `ApiException`, `dtos/*` | The vocabulary of the contract: status codes, errors and request/response shapes. |
+
+This layer knows HTTP, but not *which* framework or JSON library is used. The operators receive the domain operation as a function (`inventory::stocksOf`, `inventory::discontinue`, …). Those function types act as the input ports of the domain: each operator depends on exactly the operation it needs, not on the whole `Inventory` class.
+
+### Technology adapters: `infrastructure/adapters` and `WarehouseServer`
+
+| Class | Implements |
+|---|---|
+| `JavalinEndpointContext` | `EndpointContext` on top of Javalin's `Context` |
+| `GsonJsonHandler` | `JsonHandler` with Gson |
+| `WarehouseServer` | Composition: creates the `Inventory`, registers the Javalin routes, and connects each route to its operator and domain function |
+
+These are the only classes that import Javalin (`JavalinEndpointContext`, `WarehouseServer`) or Gson (`GsonJsonHandler`).
+
+### What this buys
+
+- **Replaceable libraries.** Switching from Javalin to another framework means a new `EndpointContext` adapter and new route wiring. Switching Gson for another JSON library means a new `JsonHandler`. The domain and the API layer don't change.
+- **Testable without a server.** The tests implement `EndpointContext` with a fake, so they check every status code without starting Javalin.
+- **A clear place for each change.** A new warehouse rule goes in the domain. A new route or status code goes in the API layer. A new library goes in the adapters.
 
 ## HTTP contract
 

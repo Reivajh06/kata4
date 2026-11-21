@@ -9,7 +9,7 @@ import reivajh06.kata4.infrastructure.dtos.UpdateProductRequest;
 import reivajh06.kata4.architecture.domain.model.Product;
 import reivajh06.kata4.architecture.domain.model.ProductCategory;
 import reivajh06.kata4.infrastructure.EndpointContext;
-import reivajh06.kata4.architecture.ports.JsonHandler;
+import reivajh06.kata4.infrastructure.JsonHandler;
 import reivajh06.kata4.infrastructure.adapters.GsonJsonHandler;
 import reivajh06.kata4.infrastructure.adapters.operators.*;
 

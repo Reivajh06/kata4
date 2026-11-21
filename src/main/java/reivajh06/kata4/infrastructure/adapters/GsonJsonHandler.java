@@ -2,7 +2,7 @@ package reivajh06.kata4.infrastructure.adapters;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import reivajh06.kata4.architecture.ports.JsonHandler;
+import reivajh06.kata4.infrastructure.JsonHandler;
 
 public class GsonJsonHandler implements JsonHandler {
 

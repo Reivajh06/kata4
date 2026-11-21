@@ -1,6 +1,4 @@
-package reivajh06.kata4.architecture.ports;
-
-import reivajh06.kata4.infrastructure.HttpStatus;
+package reivajh06.kata4.infrastructure;
 
 import java.util.List;
 import java.util.Map;
