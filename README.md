@@ -85,9 +85,9 @@ Dependencies only point **inward**. The domain imports nothing from the other la
 Technology adapters   ──▶   API (HTTP contract)        ──▶   Domain
 ────────────────────        ─────────────────────────        ───────────────
 JavalinEndpointContext      EndpointContext   (port)         Inventory
-GsonJsonHandler             JsonHandler       (port)         Product
-WarehouseServer             EndpointOperator  (port)         ProductCategory
-                            EndpointHandler
+WarehouseServer             EndpointOperator  (port)         Product
+                            EndpointHandler                  ProductCategory
+                            JsonHandler (Gson)
                             *Operator
                             HttpStatus, ApiException, DTOs
 
@@ -104,26 +104,26 @@ This layer holds the warehouse rules: stock counting, filtering the catalog, cha
 
 | Classes | Role |
 |---|---|
-| `EndpointContext`, `JsonHandler`, `EndpointOperator` | **Ports.** The interfaces this layer needs: read a request and write a response, convert JSON, run an operation. |
-| `EndpointHandler` | Runs any operator in the same way. It parses the body into the expected DTO, serializes the result, and turns errors into status codes: `400` invalid input, `404` missing resource, `500` unexpected error. |
+| `EndpointContext`, `EndpointOperator` | **Ports.** The interfaces this layer needs: read a request and write a response, run an operation. |
+| `JsonHandler` | Concrete JSON helper backed by Gson. It is not a port: swapping JSON libraries was not worth an interface in this kata. |
+| `EndpointHandler` | Runs any operator in the same way. It parses the body into the expected DTO, serializes the result, turns errors into status codes (`400` invalid input, `404` missing resource, `500` unexpected error) and logs every request with `java.util.logging` (`INFO` success, `WARNING` client error, `SEVERE` internal error). |
 | `adapters/operators/*Operator` | One per route. Each reads its path or query parameters, validates them, and calls the domain. |
 | `HttpStatus`, `ApiException`, `dtos/*` | The vocabulary of the contract: status codes, errors and request/response shapes. |
 
-This layer knows HTTP, but not *which* framework or JSON library is used. The operators receive the domain operation as a function (`inventory::stocksOf`, `inventory::discontinue`, …). Those function types act as the input ports of the domain: each operator depends on exactly the operation it needs, not on the whole `Inventory` class.
+This layer knows HTTP, but not *which* framework is used. The operators receive the domain operation as a function (`inventory::stocksOf`, `inventory::discontinue`, …). Those function types act as the input ports of the domain: each operator depends on exactly the operation it needs, not on the whole `Inventory` class.
 
 ### Technology adapters: `infrastructure/adapters` and `WarehouseServer`
 
 | Class | Implements |
 |---|---|
 | `JavalinEndpointContext` | `EndpointContext` on top of Javalin's `Context` |
-| `GsonJsonHandler` | `JsonHandler` with Gson |
 | `WarehouseServer` | Composition: creates the `Inventory`, registers the Javalin routes, and connects each route to its operator and domain function |
 
-These are the only classes that import Javalin (`JavalinEndpointContext`, `WarehouseServer`) or Gson (`GsonJsonHandler`).
+These are the only classes that import Javalin (`JavalinEndpointContext`, `WarehouseServer`). Gson is only imported by `JsonHandler`.
 
 ### What this buys
 
-- **Replaceable libraries.** Switching from Javalin to another framework means a new `EndpointContext` adapter and new route wiring. Switching Gson for another JSON library means a new `JsonHandler`. The domain and the API layer don't change.
+- **Replaceable libraries.** Switching from Javalin to another framework means a new `EndpointContext` adapter and new route wiring. Switching Gson for another JSON library means rewriting `JsonHandler` only. The domain and the operators don't change.
 - **Testable without a server.** The tests implement `EndpointContext` with a fake, so they check every status code without starting Javalin.
 - **A clear place for each change.** A new warehouse rule goes in the domain. A new route or status code goes in the API layer. A new library goes in the adapters.
 
@@ -257,6 +257,14 @@ Content-Type: application/json
 - `EndpointHandlerTest`: every operator through `EndpointHandler` with a fake `EndpointContext`. It checks the status code of each valid and invalid case (200, 400, 404, 500) and that error bodies contain `error` and `message`.
 
 **Manual verification:** the curl examples above, run against a live server, checking both the status code and the JSON body.
+
+## Versions
+
+| Tag | Description |
+|---|---|
+| `v1.0.0` | First version: full HTTP contract, three-layer architecture, request logging, web page and 25 tests. |
+
+Check out a version with `git checkout v1.0.0`.
 
 ## Repetitions of the kata
 
