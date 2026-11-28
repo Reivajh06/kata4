@@ -14,13 +14,11 @@ public class WarehouseServer {
 	 private final int port;
 	 private final Javalin server;
 	 private final Inventory inventory;
-	 private final JsonHandler jsonHandler;
 
-	public WarehouseServer(int port, JsonHandler jsonHandler) {
+	public WarehouseServer(int port) {
 		this.port = port;
 		server = Javalin.create(this::configureEndpoints);
 		inventory = new Inventory();
-		this.jsonHandler = jsonHandler;
 	}
 
 	private void configureEndpoints(JavalinConfig config) {
@@ -28,28 +26,28 @@ public class WarehouseServer {
 
 		config.routes.get(
 				"/warehouse/catalog",
-				c -> EndpointHandler.of(new ObtainCatalogOperator(inventory::catalog), jsonHandler).handle(JavalinEndpointContext.of(c))
+				c -> EndpointHandler.of(new ObtainCatalogOperator(inventory::catalog)).handle(JavalinEndpointContext.of(c))
 		);
 		config.routes.get(
 				"/warehouse/catalog/{category}",
-				c -> EndpointHandler.of(new ProductsByCategoryOperator(inventory::productsByCategory), jsonHandler).handle(JavalinEndpointContext.of(c))
+				c -> EndpointHandler.of(new ProductsByCategoryOperator(inventory::productsByCategory)).handle(JavalinEndpointContext.of(c))
 		);
 		config.routes.get(
 				"/warehouse/stocks/{name}/{brand}/{category}",
-				c -> EndpointHandler.of(new ObtainProductStocksOperator(inventory::stocksOf), jsonHandler).handle(JavalinEndpointContext.of(c))
+				c -> EndpointHandler.of(new ObtainProductStocksOperator(inventory::stocksOf)).handle(JavalinEndpointContext.of(c))
 		);
 		config.routes.put(
 				"/warehouse/catalog/update",
-				c -> EndpointHandler.of(new UpdateCatalogOperator(inventory::setCatalog), UpdateCatalogRequest.class, jsonHandler).handle(JavalinEndpointContext.of(c))
+				c -> EndpointHandler.of(new UpdateCatalogOperator(inventory::setCatalog), UpdateCatalogRequest.class).handle(JavalinEndpointContext.of(c))
 		);
 		config.routes.put(
 				"/warehouse/products/update",
-				c -> EndpointHandler.of(new UpdateProductOperator(inventory::modifyStocksOf), UpdateProductRequest.class, jsonHandler).handle(JavalinEndpointContext.of(c))
+				c -> EndpointHandler.of(new UpdateProductOperator(inventory::modifyStocksOf), UpdateProductRequest.class).handle(JavalinEndpointContext.of(c))
 				);
 
 		config.routes.delete(
 				"/warehouse/products/delete/{name}/{brand}/{category}",
-				c -> EndpointHandler.of(new DiscontinueProductOperator(inventory::discontinue), jsonHandler).handle(JavalinEndpointContext.of(c))
+				c -> EndpointHandler.of(new DiscontinueProductOperator(inventory::discontinue)).handle(JavalinEndpointContext.of(c))
 				);
 	}
 

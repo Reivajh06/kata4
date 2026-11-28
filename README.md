@@ -16,7 +16,7 @@ The inventory is deliberately simple, so the focus stays on the HTTP contract: r
 
 | Tool | Version |
 |---|---|
-| JDK | 25 |
+| JDK | 21 |
 | Maven | 3.9+ |
 
 Dependencies (declared in `pom.xml`):
