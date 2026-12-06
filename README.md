@@ -1,10 +1,10 @@
 # Kata 4 · Warehouse web service with Javalin
 
-A small HTTP service, built with **Javalin** and **Gson**, that exposes the operations of a warehouse inventory: list the catalog, filter it by category, check a product's stock, replace the catalog, change a product's stock and discontinue a product.
+A small HTTP service, built with **Javalin** and **Gson**, that exposes the operations of a warehouse inventory: list the catalog, filter it by category, get a product, replace the catalog, change a product's stock and discontinue a product.
 
 ## Goal
 
-The goal of the kata is to practise **exposing Java operations as an HTTP service** while keeping a clean separation between:
+Practise **exposing Java operations as an HTTP service** while keeping a clean separation between:
 
 - the **domain** (what a warehouse is and what it can do),
 - the **HTTP input** (routes, path/query parameters, bodies, status codes),
@@ -16,7 +16,7 @@ The inventory is deliberately simple, so the focus stays on the HTTP contract: r
 
 | Tool | Version |
 |---|---|
-| JDK | 21 |
+| JDK | 21 or newer |
 | Maven | 3.9+ |
 
 Dependencies (declared in `pom.xml`):
@@ -35,20 +35,20 @@ mvn compile
 mvn exec:java -Dexec.mainClass=reivajh06.kata4.Main
 ```
 
-The service listens on **port 5001** by default. Pass another port as the only argument:
+The service listens on **port 5000** by default. Another port can be passed as the only argument:
 
 ```bash
 mvn exec:java -Dexec.mainClass=reivajh06.kata4.Main -Dexec.args="8080"
 ```
 
-You can also run `reivajh06.kata4.Main` from IntelliJ IDEA.
+`reivajh06.kata4.Main` can also be run from IntelliJ IDEA. A shutdown hook stops the server when the JVM exits (for example with Ctrl+C).
 
 Once running:
 
-- API base URL: `http://localhost:5001/warehouse`
-- Web page to try the API: `http://localhost:5001/`
+- API base URL: `http://localhost:5000/warehouse`
+- Web page to try the API: `http://localhost:5000/`
 
-Run the tests:
+Tests:
 
 ```bash
 mvn test
@@ -57,218 +57,156 @@ mvn test
 ## The domain: a simple inventory
 
 ```java
-record Product(String name, ProductCategory type, String brand)
-enum ProductCategory { BOOKS, ELECTRONICS, VIDEO_GAMES, FURNITURE, ... }
+record Product(String name, ProductCategory type, String brand, int stocks)
+enum ProductCategory { BOOKS, ELECTRONICS, VIDEO_GAMES, FURNITURE, PET_SUPPLIES, ... }
 ```
 
-- A product is **identified by its name, brand and category**. The three appear in the routes that act on a single product.
-- `Inventory` keeps a `Map<Product, Integer>` in memory: each product and its stock.
-- Adding the same product several times to the catalog adds one unit of stock per entry.
+- Every product is identified by a **UUID** that the inventory assigns when the product is added. The id is not part of `Product`: `Inventory` keeps a `Map<UUID, Product>`, so the identity belongs to the warehouse, not to the product.
+- Each product carries its own stock (`stocks`).
 - The catalog only lists products **with stock**, unless `?all=true` is requested.
+- Replacing the catalog gives every product a new id.
+- Looking up an unknown id returns an empty `Optional`, never a magic value.
 - Discontinuing a product removes it from the warehouse.
 
 The data lives in memory, so it is lost when the server stops.
 
-## Architecture: three layers, ports and adapters
+## Architecture: domain, HTTP contract and Javalin adapter
 
-The service is split into three layers. Each one answers a single question:
+Dependencies only point **inward**: the domain imports nothing from the other layers, and only the `javalin` package imports Javalin. Gson is only imported by `JsonHandler`.
 
-| Layer | Question it answers | Knows about |
+```
+javalin (adapter)            ──▶   http + schemas (contract)   ──▶   domain
+──────────────────────            ─────────────────────────         ─────────────────
+WarehouseServer                    EndpointContext   (port)          Inventory
+JavalinEndpointContext             EndpointOperator  (port)          Product
+operators/*Operator                EndpointHandler                   ProductCategory
+                                   HttpStatus, EndpointException
+                                   schemas/requests, schemas/responses
+```
+
+| Package | Classes | Role |
 |---|---|---|
-| **Domain** | What is a warehouse and what can it do? | Nothing outside itself |
-| **API (HTTP contract)** | What does the service promise its clients? | HTTP concepts (routes, status codes, DTOs), but no framework |
-| **Technology adapters** | Which libraries carry out that contract? | Javalin, Gson |
+| `domain` | `Inventory`, `Product`, `ProductCategory` | Warehouse rules: ids, stock, catalog filters, discontinuing. No HTTP or JSON. |
+| `http` | `EndpointContext`, `EndpointOperator` | **Ports**: read a request and write a response; run one operation. `EndpointContext.uuidPathParam` turns a malformed or missing id into a `400`. |
+| `http` | `EndpointHandler` | Runs any operator the same way: parses the body into the expected request, serializes the result, maps errors to status codes (`400`, `404`, `500`) and logs every request. |
+| `http` | `HttpStatus`, `EndpointException` | The vocabulary of the contract: status codes and errors. |
+| `schemas` | `UpdateCatalogRequest`, `*Response` | Request and response shapes. |
+| `javalin` | `JavalinEndpointContext` | `EndpointContext` on top of Javalin's `Context`. Sends every body as `application/json`. |
+| `javalin` | `WarehouseServer` | Composition: creates the `Inventory`, registers the routes and connects each one to its operator. |
+| `javalin/operators` | `*Operator` | Input adapters, one per route. Each reads its parameters, validates them and calls one domain function. |
+| root | `JsonHandler`, `Main` | Gson (de)serialization; entry point. |
 
-Dependencies only point **inward**. The domain imports nothing from the other layers, and the API layer never imports Javalin or Gson.
-
-```
-Technology adapters   ──▶   API (HTTP contract)        ──▶   Domain
-────────────────────        ─────────────────────────        ───────────────
-JavalinEndpointContext      EndpointContext   (port)         Inventory
-WarehouseServer             EndpointOperator  (port)         Product
-                            EndpointHandler                  ProductCategory
-                            JsonHandler (Gson)
-                            *Operator
-                            HttpStatus, ApiException, DTOs
-
-──▶  "depends on"
-```
-
-### Domain: `architecture/domain`
-
-`Inventory`, `Product`, `ProductCategory`.
-
-This layer holds the warehouse rules: stock counting, filtering the catalog, changing stock and discontinuing products. It has no HTTP or JSON concepts. It also needs nothing from outside: the data lives in memory, so the domain has **no ports of its own**. If the inventory had to be saved to a file or a database, that would be its first port (for example a `ProductRepository` interface owned by the domain).
-
-### API (HTTP contract): `infrastructure`
-
-| Classes | Role |
-|---|---|
-| `EndpointContext`, `EndpointOperator` | **Ports.** The interfaces this layer needs: read a request and write a response, run an operation. |
-| `JsonHandler` | Concrete JSON helper backed by Gson. It is not a port: swapping JSON libraries was not worth an interface in this kata. |
-| `EndpointHandler` | Runs any operator in the same way. It parses the body into the expected DTO, serializes the result, turns errors into status codes (`400` invalid input, `404` missing resource, `500` unexpected error) and logs every request with `java.util.logging` (`INFO` success, `WARNING` client error, `SEVERE` internal error). |
-| `adapters/operators/*Operator` | One per route. Each reads its path or query parameters, validates them, and calls the domain. |
-| `HttpStatus`, `ApiException`, `dtos/*` | The vocabulary of the contract: status codes, errors and request/response shapes. |
-
-This layer knows HTTP, but not *which* framework is used. The operators receive the domain operation as a function (`inventory::stocksOf`, `inventory::discontinue`, …). Those function types act as the input ports of the domain: each operator depends on exactly the operation it needs, not on the whole `Inventory` class.
-
-### Technology adapters: `infrastructure/adapters` and `WarehouseServer`
-
-| Class | Implements |
-|---|---|
-| `JavalinEndpointContext` | `EndpointContext` on top of Javalin's `Context` |
-| `WarehouseServer` | Composition: creates the `Inventory`, registers the Javalin routes, and connects each route to its operator and domain function |
-
-These are the only classes that import Javalin (`JavalinEndpointContext`, `WarehouseServer`). Gson is only imported by `JsonHandler`.
-
-### What this buys
-
-- **Replaceable libraries.** Switching from Javalin to another framework means a new `EndpointContext` adapter and new route wiring. Switching Gson for another JSON library means rewriting `JsonHandler` only. The domain and the operators don't change.
-- **Testable without a server.** The tests implement `EndpointContext` with a fake, so they check every status code without starting Javalin.
-- **A clear place for each change.** A new warehouse rule goes in the domain. A new route or status code goes in the API layer. A new library goes in the adapters.
+The operators receive the domain operation as a function (`inventory::getProduct`, `inventory::discontinue`, …), so each operator depends only on the operation it uses, and the tests run them without starting Javalin.
 
 ## HTTP contract
 
-Base URL: `http://localhost:5001/warehouse`. Every response with a body is `application/json`.
+Base URL: `http://localhost:5000/warehouse`. Every response with a body is `application/json`. Product ids are UUIDs, and they are returned as the keys of the catalog.
+
+| Method | Route | Input | Success | Errors |
+|---|---|---|---|---|
+| `GET` | `/catalog` | optional query `?all=true` | `200` + `{ "products": { id: Product } }` | — |
+| `GET` | `/catalog/{category}` | category in UPPER_CASE, e.g. `BOOKS` | `200` + `{ "products": { id: Product } }` | `404` unknown category |
+| `GET` | `/products/{product_id}` | product UUID | `200` + `{ "product": Product }` | `400` malformed id, `404` unknown id |
+| `PUT` | `/catalog/update` | body `{ "products": [Product, ...] }` | `200`, empty body | `400` invalid JSON or missing body |
+| `PUT` | `/products/update/{product_id}/{stocks}` | product UUID, new stock | `200`, empty body | `400` malformed id, non-numeric or negative stock; `404` unknown id |
+| `DELETE` | `/products/delete/{product_id}` | product UUID | `200`, empty body | `400` malformed id, `404` unknown id |
 
 Errors always use the same shape:
 
 ```json
-{ "message": "This product is not sold. Make sure to write the product name, brand an category correctly", "error": "NOT_FOUND" }
+{
+  "error": "BAD_REQUEST",
+  "message": "abc is not a valid product_id"
+}
 ```
-
-| Method | Route | Input | Success | Errors |
-|---|---|---|---|---|
-| `GET` | `/catalog` | optional query `?all=true` | `200` + `{ "products": [...] }` | — |
-| `GET` | `/catalog/{category}` | category in UPPER_CASE, e.g. `BOOKS` | `200` + `{ "products": [...] }` | `404` unknown category |
-| `GET` | `/stocks/{name}/{brand}/{category}` | path params | `200` + `{ "product": {...}, "stocks": n }` | `404` product not sold or unknown category |
-| `PUT` | `/catalog/update` | body `{ "products": [Product, ...] }` | `200`, empty body | `400` invalid JSON or missing body |
-| `PUT` | `/products/update` | body `{ "product": Product, "stock": n }` | `200`, empty body | `400` negative stock or invalid body, `404` product not in the warehouse |
-| `DELETE` | `/products/delete/{name}/{brand}/{category}` | path params | `200`, empty body | `404` product not in the warehouse |
 
 Any unexpected error returns `500`.
 
-### Reproducible examples
+## Short demo
 
-The examples use `curl` from Git Bash (on PowerShell, use `curl.exe`). Run them in order on a freshly started server.
+The quickest demonstration is the web page at `http://localhost:5000/`: **Load sample inventory** fills the warehouse through `PUT /catalog/update`, and every endpoint card shows its route, status code and JSON response. The `+`, `−` and **Discontinue** buttons of the table call the same endpoints.
 
-**1. Fill the catalog (2 × Clean Code, 1 × Chess Gambit)**
+The same flow with `curl` (Git Bash; on PowerShell the command is `curl.exe`), on a freshly started server. The examples use the default port 5000; a server started on another port uses that port in the URLs instead.
+
+**1. Fill the catalog**
 
 ```bash
-curl -i -X PUT http://localhost:5001/warehouse/catalog/update \
+curl -i -X PUT http://localhost:5000/warehouse/catalog/update \
   -d '{"products":[
-        {"name":"Clean Code","type":"BOOKS","brand":"Prentice Hall"},
-        {"name":"Clean Code","type":"BOOKS","brand":"Prentice Hall"},
-        {"name":"Chess Gambit","type":"BOOKS","brand":"Opening Moves"}]}'
+        {"name":"Refactoring","type":"BOOKS","brand":"Addison-Wesley","stocks":9},
+        {"name":"Dog Chew Toy","type":"PET_SUPPLIES","brand":"Barkley","stocks":0}]}'
 ```
 ```
 HTTP/1.1 200 OK
 ```
 
-**2. List the catalog**
+**2. List the catalog and pick an id**
 
 ```bash
-curl http://localhost:5001/warehouse/catalog
+curl http://localhost:5000/warehouse/catalog
 ```
 ```json
 {
-  "products": [
-    { "name": "Clean Code", "type": "BOOKS", "brand": "Prentice Hall" },
-    { "name": "Chess Gambit", "type": "BOOKS", "brand": "Opening Moves" }
-  ]
+  "products": {
+    "7c9e6679-7425-40de-944b-e07fc1f90ae7": {
+      "name": "Refactoring",
+      "type": "BOOKS",
+      "brand": "Addison-Wesley",
+      "stocks": 9
+    }
+  }
 }
 ```
-The order of the products is not guaranteed.
+Ids are random, so they differ on every run. *Dog Chew Toy* has no stock, so it only appears with `?all=true`.
 
-**3. Products of a category**
-
-```bash
-curl http://localhost:5001/warehouse/catalog/BOOKS
-```
-Returns `200` with the same two products. `.../catalog/NOPE` returns `404`.
-
-**4. Stock of a product**
+**3. Change the stock, then read the product**
 
 ```bash
-curl "http://localhost:5001/warehouse/stocks/Clean%20Code/Prentice%20Hall/BOOKS"
+ID=7c9e6679-7425-40de-944b-e07fc1f90ae7
+curl -i -X PUT http://localhost:5000/warehouse/products/update/$ID/3
+curl http://localhost:5000/warehouse/products/$ID
 ```
 ```json
 {
-  "product": { "name": "Clean Code", "type": "BOOKS", "brand": "Prentice Hall" },
-  "stocks": 2
+  "product": {
+    "name": "Refactoring",
+    "type": "BOOKS",
+    "brand": "Addison-Wesley",
+    "stocks": 3
+  }
 }
 ```
 
-**5. Change the stock of a product**
-
-```bash
-curl -i -X PUT http://localhost:5001/warehouse/products/update \
-  -d '{"product":{"name":"Clean Code","type":"BOOKS","brand":"Prentice Hall"},"stock":10}'
-```
-```
-HTTP/1.1 200 OK
-```
-Step 4 now returns `"stocks": 10`.
-
-**6. Discontinue a product**
-
-```bash
-curl -i -X DELETE "http://localhost:5001/warehouse/products/delete/Chess%20Gambit/Opening%20Moves/BOOKS"
-```
-```
-HTTP/1.1 200 OK
-```
-The product no longer appears in the catalog. Repeating the request returns `404`.
-
-### Invalid requests
+**4. Invalid requests**
 
 | Request | Response |
 |---|---|
-| `GET /stocks/Unknown/Nobody/BOOKS` | `404 NOT_FOUND` |
-| `PUT /products/update` with `"stock": -1` | `400 BAD_REQUEST` |
-| `PUT /products/update` for a product that isn't in the warehouse | `404 NOT_FOUND` |
+| `GET /products/abc` | `400 BAD_REQUEST`: `abc is not a valid product_id` |
+| `GET /products/{unknown uuid}` | `404 NOT_FOUND` |
+| `GET /catalog/NOPE` | `404 NOT_FOUND` |
+| `PUT /products/update/$ID/-1` | `400 BAD_REQUEST`: negative stock |
+| `PUT /products/update/$ID/ten` | `400 BAD_REQUEST`: invalid stock format |
 | `PUT /catalog/update` with body `{oops` | `400 BAD_REQUEST`: `Request body is not valid JSON` |
 | `PUT /catalog/update` with no body | `400 BAD_REQUEST`: `Request body is required` |
-| `DELETE` a product twice | second time `404 NOT_FOUND` |
-
-```bash
-curl -i -X PUT http://localhost:5001/warehouse/products/update \
-  -d '{"product":{"name":"Clean Code","type":"BOOKS","brand":"Prentice Hall"},"stock":-1}'
-```
-```
-HTTP/1.1 400 Bad Request
-Content-Type: application/json
-
-{
-  "message": "Cannot update product\u0027s stocks with a stock quantity less than zero",
-  "error": "BAD_REQUEST"
-}
-```
-
-## Web page
-
-`src/main/resources/web/index.html` is a small page served by the same server at `http://localhost:5001/`. It uses only the endpoints above. Every action shows its route, request body, status code and JSON response, so the API can be demonstrated without curl. **Load sample inventory** fills the warehouse through `PUT /catalog/update`.
+| `DELETE /products/delete/$ID` twice | second time `404 NOT_FOUND` |
 
 ## Verification
 
-**Automated tests** (`mvn test`, 25 tests, none start the server):
+**Automated tests** (`mvn test`, 32 tests, none start the server):
 
-- `InventoryTest`: the domain rules: stock counting, catalog with and without zero-stock products, category filter, stock updates (including negative amounts and unknown products), and discontinuing.
-- `EndpointHandlerTest`: every operator through `EndpointHandler` with a fake `EndpointContext`. It checks the status code of each valid and invalid case (200, 400, 404, 500) and that error bodies contain `error` and `message`.
+- `InventoryTest` (15): ids (identical products get different ids, unknown ids find nothing), the catalog as a copy keyed by id, hiding products without stock, the category filter, setting and modifying stock (negative amounts, unknown ids) and discontinuing.
+- `EndpointHandlerTest` (17): every operator through `EndpointHandler` with a fake `EndpointContext`. It checks the status code of each valid and invalid case (`200`, `400`, `404`, `500`), malformed and missing ids on every id route, and that error bodies contain `error` and `message`.
 
-**Manual verification:** the curl examples above, run against a live server, checking both the status code and the JSON body.
-
-## Versions
-
-| Tag | Description |
-|---|---|
-| `v1.0.0` | First version: full HTTP contract, three-layer architecture, request logging, web page and 25 tests. |
-
-Check out a version with `git checkout v1.0.0`.
+**Manual verification:** the demo above, against a live server, checking the status code and the JSON body of each call, plus the web page.
 
 ## Repetitions of the kata
 
-> TODO: describe how the kata was repeated (branches/commits for each repetition) and the small variation introduced in each one.
+Each repetition rebuilds the same service, keeping the domain, the operations and the separation of responsibilities.
+
+| Tag | Variation |
+|---|---|
+| `v1.0.0` | First version. Products are identified by name, brand and category in every route; the inventory stores `Map<Product, Integer>`. |
+| `v2.0.0` | Products are identified by a UUID assigned by the inventory, so single-product routes take one id (`/products/{product_id}`) instead of three path parameters. Stock moves into `Product`, the catalog is returned as a map keyed by id, lookups return `Optional` instead of a `-1` sentinel, and malformed ids return `400`. New sample data in the web page. |
 
 ## Video
 
