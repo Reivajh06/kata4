@@ -4,7 +4,7 @@ import reivajh06.kata4.javalin.WarehouseServer;
 
 public class Main {
 
-	static void main(String[] args) {
+	public static void main(String[] args) {
 		int port = args.length != 1 ? 5000 : Integer.parseInt(args[0]);
 		WarehouseServer server = new WarehouseServer(port);
 		server.start();
