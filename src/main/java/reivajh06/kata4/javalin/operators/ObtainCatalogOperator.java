@@ -6,13 +6,15 @@ import reivajh06.kata4.http.EndpointOperator;
 import reivajh06.kata4.schemas.responses.ObtainCatalogResponse;
 
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.function.Function;
 
 public class ObtainCatalogOperator implements EndpointOperator<Void, ObtainCatalogResponse> {
 
-	private final Function<Boolean, List<Product>> productSupplier;
+	private final Function<Boolean, Map<UUID, Product>> productSupplier;
 
-	public ObtainCatalogOperator(Function<Boolean, List<Product>> productSupplier) {
+	public ObtainCatalogOperator(Function<Boolean, Map<UUID, Product>> productSupplier) {
 		this.productSupplier = productSupplier;
 	}
 

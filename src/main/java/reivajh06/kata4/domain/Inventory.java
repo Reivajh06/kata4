@@ -3,8 +3,12 @@ package reivajh06.kata4.domain;
 import reivajh06.kata4.domain.model.Product;
 import reivajh06.kata4.domain.model.ProductCategory;
 
-import java.util.*;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 public class Inventory {
 
@@ -12,10 +16,6 @@ public class Inventory {
 
 	public Inventory() {
 		this.products = new ConcurrentHashMap<>();
-	}
-
-	public synchronized Map<UUID, Product> products() {
-		return new HashMap<>(products);
 	}
 
 	public synchronized Optional<Product> getProduct(UUID productId) {
@@ -27,14 +27,14 @@ public class Inventory {
 		addAll(catalog);
 	}
 
-	public synchronized List<Product> catalog(boolean allProducts) {
-		return products.values().stream()
-				.filter(p -> allProducts || p.stocks() > 0)
-				.toList();
+	public synchronized Map<UUID, Product> catalog(boolean allProducts) {
+		return products.entrySet().stream()
+				.filter(e -> allProducts | e.getValue().stocks() > 0)
+				.collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
 	}
 
 	public synchronized List<Product> productsByCategory(ProductCategory category) {
-		return catalog(false).stream()
+		return catalog(false).values().stream()
 				.filter(p -> p.type() == category)
 				.toList();
 	}
