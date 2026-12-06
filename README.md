@@ -205,8 +205,8 @@ Each repetition rebuilds the same service, keeping the domain, the operations an
 
 | Tag | Variation |
 |---|---|
-| `v1.0.0` | First version. Products are identified by name, brand and category in every route; the inventory stores `Map<Product, Integer>`. |
-| `v2.0.0` | Products are identified by a UUID assigned by the inventory, so single-product routes take one id (`/products/{product_id}`) instead of three path parameters. Stock moves into `Product`, the catalog is returned as a map keyed by id, lookups return `Optional` instead of a `-1` sentinel, and malformed ids return `400`. New sample data in the web page. |
+| [`v1.0.0`](https://github.com/Reivajh06/kata4/tree/v1.0.0) | First version. Products are identified by name, brand and category in every route; the inventory stores `Map<Product, Integer>`. |
+| [`v2.0.0`](https://github.com/Reivajh06/kata4/tree/v2.0.0) | Products are identified by a UUID assigned by the inventory, so single-product routes take one id (`/products/{product_id}`) instead of three path parameters. Stock moves into `Product`, the catalog is returned as a map keyed by id, lookups return `Optional` instead of a `-1` sentinel, and malformed ids return `400`. New sample data in the web page. |
 
 ## Video
 
