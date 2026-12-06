@@ -200,17 +200,17 @@
 
     const p = (name, brand, type, stocks) => ({ name, type, brand, stocks });
     const sampleInventory = [
-        p("Clean Code", "Prentice Hall", "BOOKS", 12),
-        p("Ports and Adapters: The Dilemma", "Inkwell Press", "BOOKS", 7),
-        p("Chess Gambit", "Opening Moves", "BOOKS", 4),
-        p("Laptop Pro 14", "Nimbus", "COMPUTERS_AND_ACCESSORIES", 5),
-        p("Mechanical Keyboard", "Orbit", "COMPUTERS_AND_ACCESSORIES", 9),
-        p("Noise Cancelling Headphones", "Sonora", "ELECTRONICS", 3),
-        p("Pixel Quest", "Lumen Games", "VIDEO_GAMES", 6),
-        p("Wooden Chess Set", "Opening Moves", "TOYS_AND_GAMES", 2),
-        p("Espresso Maker", "Forge & Co", "HOME_AND_KITCHEN", 4),
-        p("Trail Running Shoes", "Stride", "SHOES_AND_ACCESSORIES", 8),
-        p("Desk Lamp", "Lumo", "FURNITURE", 1),
+        p("Refactoring", "Addison-Wesley", "BOOKS", 9),
+        p("The Pragmatic Programmer", "Addison-Wesley", "BOOKS", 6),
+        p("Ultrawide Monitor 34", "Vantage", "COMPUTERS_AND_ACCESSORIES", 3),
+        p("Wireless Mouse", "Glide", "COMPUTERS_AND_ACCESSORIES", 15),
+        p("Smart Speaker", "Echoform", "ELECTRONICS", 7),
+        p("Starfall Odyssey", "Comet Studios", "VIDEO_GAMES", 5),
+        p("Rain Jacket", "Northwind", "CLOTHING", 4),
+        p("Yoga Mat", "Balance", "SPORTS_AND_OUTDOORS", 10),
+        p("Cast Iron Skillet", "Hearth", "HOME_AND_KITCHEN", 2),
+        p("Office Chair", "Posture Co", "FURNITURE", 1),
+        p("Dog Chew Toy", "Barkley", "PET_SUPPLIES", 0),
     ];
     const sampleBody = JSON.stringify({ products: sampleInventory }, null, 2);
     $("updateBody").value = sampleBody;

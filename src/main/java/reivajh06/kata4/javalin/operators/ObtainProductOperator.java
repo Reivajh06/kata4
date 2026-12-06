@@ -21,7 +21,7 @@ public class ObtainProductOperator implements EndpointOperator<Void, ObtainProdu
 
 	@Override
 	public ObtainProductResponse run(EndpointContext ctx, Void input) {
-		UUID id = UUID.fromString(ctx.pathParams().get("product_id"));
+		UUID id = ctx.uuidPathParam("product_id");
 
 		Optional<Product> product = productSupplier.apply(id);
 
@@ -30,9 +30,5 @@ public class ObtainProductOperator implements EndpointOperator<Void, ObtainProdu
 		}
 
 		return new ObtainProductResponse(product.get());
-	}
-
-	private void validatePathParam(String param, String paramName) {
-		if(param == null) throw new EndpointException(HttpStatus.BAD_REQUEST, "Product %s is required".formatted(paramName));
 	}
 }

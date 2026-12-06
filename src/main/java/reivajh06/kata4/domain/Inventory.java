@@ -29,7 +29,7 @@ public class Inventory {
 
 	public synchronized Map<UUID, Product> catalog(boolean allProducts) {
 		return products.entrySet().stream()
-				.filter(e -> allProducts | e.getValue().stocks() > 0)
+				.filter(e -> allProducts || e.getValue().stocks() > 0)
 				.collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
 	}
 
