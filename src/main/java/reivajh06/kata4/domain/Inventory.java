@@ -3,18 +3,24 @@ package reivajh06.kata4.domain;
 import reivajh06.kata4.domain.model.Product;
 import reivajh06.kata4.domain.model.ProductCategory;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class Inventory {
 
 	public static final int NOT_SOLD = -1;
 
-	private final Map<Product, Integer> products;
+	private final Map<UUID, Product> products;
 
 	public Inventory() {
 		this.products = new ConcurrentHashMap<>();
+	}
+
+	public synchronized Map<UUID, Product> products() {
+		return new HashMap<>(products);
 	}
 
 	public synchronized void setCatalog(List<Product> catalog) {
@@ -23,8 +29,8 @@ public class Inventory {
 	}
 
 	public synchronized List<Product> catalog(boolean allProducts) {
-		return products.keySet().stream()
-				.filter(p -> allProducts || products.get(p) > 0)
+		return products.values().stream()
+				.filter(p -> allProducts || p.stocks() > 0)
 				.toList();
 	}
 
@@ -34,26 +40,47 @@ public class Inventory {
 				.toList();
 	}
 
-	public synchronized int stocksOf(Product product) {
-		return products.getOrDefault(product, NOT_SOLD);
+	public synchronized int stocksOf(UUID productId) {
+		return products.get(productId) == null ?
+				NOT_SOLD
+				: products.get(productId).stocks();
 	}
 
-	public synchronized void add(Product product) {
-		products.merge(product, 1, Integer::sum);
+	public synchronized UUID add(Product product) {
+		UUID productId = UUID.randomUUID();
+		products.put(productId, product);
+		return productId;
 	}
 
 	public synchronized void addAll(List<Product> products) {
 		products.forEach(this::add);
 	}
 
-	public synchronized boolean modifyStocksOf(Product product, int stocks) {
-		if(products.get(product) == null || stocks < 0) return false;
+	public synchronized boolean setStocksOf(UUID productId, int updatedStocks) {
+		if(products.get(productId) == null || updatedStocks < 0) return false;
 
-		products.replace(product, stocks);
+		Product oldProduct = products.get(productId);
+		products.replace(
+				productId,
+				new Product(
+						oldProduct.name(),
+						oldProduct.type(),
+						oldProduct.brand(),
+						updatedStocks
+				)
+		);
 		return true;
 	}
 
-	public synchronized boolean discontinue(Product product) {
-		return products.remove(product) != null;
+	public synchronized boolean modifyStocksOf(UUID productId, int stocks) {
+		if(products.get(productId) == null) return false;
+
+		Product product = products.get(productId);
+
+		return setStocksOf(productId, product.stocks() + stocks);
+	}
+
+	public synchronized boolean discontinue(UUID productId) {
+		return products.remove(productId) != null;
 	}
 }
