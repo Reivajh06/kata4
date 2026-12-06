@@ -57,4 +57,8 @@ public class WarehouseServer {
 	public void start() {
 		server.start(port);
 	}
+
+	public void stop() {
+		server.stop();
+	}
 }
