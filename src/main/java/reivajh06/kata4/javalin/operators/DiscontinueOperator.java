@@ -18,16 +18,12 @@ public class DiscontinueOperator implements EndpointOperator<Void, Void> {
 
 	@Override
 	public Void run(EndpointContext ctx, Void input) {
-		UUID id = UUID.fromString(ctx.pathParams().get("product_id"));
+		UUID id = ctx.uuidPathParam("product_id");
 
 		if(!discontinueOperation.test(id)) {
 			throw new EndpointException(HttpStatus.NOT_FOUND, "This product is already discontinued or has never been sold");
 		}
 
 		return null;
-	}
-
-	private void validatePathParam(String param, String paramName) {
-		if(param == null) throw new EndpointException(HttpStatus.BAD_REQUEST, "Product %s is required".formatted(paramName));
 	}
 }

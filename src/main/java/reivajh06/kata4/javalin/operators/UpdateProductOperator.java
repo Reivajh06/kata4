@@ -18,7 +18,7 @@ public class UpdateProductOperator implements EndpointOperator<Void, Void> {
 
 	@Override
 	public Void run(EndpointContext ctx, Void request) {
-		UUID productId = UUID.fromString(ctx.pathParams().get("product_id"));
+		UUID productId = ctx.uuidPathParam("product_id");
 		int stocks;
 
 		try {
