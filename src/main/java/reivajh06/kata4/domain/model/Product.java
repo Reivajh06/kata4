@@ -5,7 +5,7 @@ import java.util.UUID;
 public record Product(
 		UUID id,
 		String name,
-		ProductCategory category,
+		ProductCategory type,
 		String brand
 ) {
 }
