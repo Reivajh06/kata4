@@ -3,15 +3,10 @@ package reivajh06.kata4.domain;
 import reivajh06.kata4.domain.model.Product;
 import reivajh06.kata4.domain.model.ProductCategory;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class Inventory {
-
-	public static final int NOT_SOLD = -1;
 
 	private final Map<UUID, Product> products;
 
@@ -21,6 +16,10 @@ public class Inventory {
 
 	public synchronized Map<UUID, Product> products() {
 		return new HashMap<>(products);
+	}
+
+	public synchronized Optional<Product> getProduct(UUID productId) {
+		return Optional.ofNullable(products.get(productId));
 	}
 
 	public synchronized void setCatalog(List<Product> catalog) {
@@ -38,12 +37,6 @@ public class Inventory {
 		return catalog(false).stream()
 				.filter(p -> p.type() == category)
 				.toList();
-	}
-
-	public synchronized int stocksOf(UUID productId) {
-		return products.get(productId) == null ?
-				NOT_SOLD
-				: products.get(productId).stocks();
 	}
 
 	public synchronized UUID add(Product product) {
