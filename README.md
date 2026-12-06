@@ -182,20 +182,23 @@ curl http://localhost:5000/warehouse/products/$ID
 | Request | Response |
 |---|---|
 | `GET /products/abc` | `400 BAD_REQUEST`: `abc is not a valid product_id` |
-| `GET /products/{unknown uuid}` | `404 NOT_FOUND` |
-| `GET /catalog/NOPE` | `404 NOT_FOUND` |
+| `GET /products/{unknown uuid}` | `404 NOT_FOUND`: `Product of id {uuid} is not sold. ...` |
+| `GET /catalog/NOPE` | `404 NOT_FOUND`: `Category NOPE is either not supported or is misspelled` |
 | `PUT /products/update/$ID/-1` | `400 BAD_REQUEST`: negative stock |
 | `PUT /products/update/$ID/ten` | `400 BAD_REQUEST`: invalid stock format |
+| `PUT /products/update/{unknown uuid}/3` | `404 NOT_FOUND`: `Failed to update product with id {uuid} ... as the product has not been found` |
 | `PUT /catalog/update` with body `{oops` | `400 BAD_REQUEST`: `Request body is not valid JSON` |
 | `PUT /catalog/update` with no body | `400 BAD_REQUEST`: `Request body is required` |
-| `DELETE /products/delete/$ID` twice | second time `404 NOT_FOUND` |
+| `DELETE /products/delete/$ID` twice | second time `404 NOT_FOUND`: `Product of id $ID is already discontinued or has never been sold` |
+
+Every error message names the value that was wrong (the id, the category or the malformed text), so the client can tell which part of the request failed.
 
 ## Verification
 
 **Automated tests** (`mvn test`, 32 tests, none start the server):
 
 - `InventoryTest` (15): ids (identical products get different ids, unknown ids find nothing), the catalog as a copy keyed by id, hiding products without stock, the category filter, setting and modifying stock (negative amounts, unknown ids) and discontinuing.
-- `EndpointHandlerTest` (17): every operator through `EndpointHandler` with a fake `EndpointContext`. It checks the status code of each valid and invalid case (`200`, `400`, `404`, `500`), malformed and missing ids on every id route, and that error bodies contain `error` and `message`.
+- `EndpointHandlerTest` (17): every operator through `EndpointHandler` with a fake `EndpointContext`. It checks the status code of each valid and invalid case (`200`, `400`, `404`, `500`), malformed and missing ids on every id route, and that error bodies contain `error` and a `message` that names the offending value (the unknown or malformed id, the unknown category). The wording itself is not asserted, only that the message points at what was wrong.
 
 **Manual verification:** the demo above, against a live server, checking the status code and the JSON body of each call, plus the web page.
 
@@ -207,6 +210,7 @@ Each repetition rebuilds the same service, keeping the domain, the operations an
 |---|---|
 | [`v1.0.0`](https://github.com/Reivajh06/kata4/tree/v1.0.0) | First version. Products are identified by name, brand and category in every route; the inventory stores `Map<Product, Integer>`. |
 | [`v2.0.0`](https://github.com/Reivajh06/kata4/tree/v2.0.0) | Products are identified by a UUID assigned by the inventory, so single-product routes take one id (`/products/{product_id}`) instead of three path parameters. Stock moves into `Product`, the catalog is returned as a map keyed by id, lookups return `Optional` instead of a `-1` sentinel, and malformed ids return `400`. New sample data in the web page. |
+| [`v3.0.0`](https://github.com/Reivajh06/kata4/tree/v3.0.0) | Validation messages rewritten. The "unknown product" message no longer refers to v1's name, brand and category, and every `404` for an id now includes that id. The tests assert that each error message names the offending value, so the messages are part of the tested contract. |
 
 ## Video
 

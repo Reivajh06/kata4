@@ -68,7 +68,7 @@ class EndpointHandlerTest {
 
 		EndpointHandler.of(new ProductsByCategoryOperator(inventory::productsByCategory)).handle(ctx);
 
-		assertNotFoundError(ctx);
+		assertError(ctx, HttpStatus.NOT_FOUND, "NOPE");
 	}
 
 	@Test
@@ -83,11 +83,12 @@ class EndpointHandlerTest {
 
 	@Test
 	void product_by_unknown_id_returns_404() {
-		FakeContext ctx = new FakeContext().path("product_id", UUID.randomUUID().toString());
+		String unknownId = UUID.randomUUID().toString();
+		FakeContext ctx = new FakeContext().path("product_id", unknownId);
 
 		EndpointHandler.of(new ObtainProductOperator(inventory::getProduct)).handle(ctx);
 
-		assertNotFoundError(ctx);
+		assertError(ctx, HttpStatus.NOT_FOUND, unknownId);
 	}
 
 	@Test
@@ -150,11 +151,12 @@ class EndpointHandlerTest {
 
 	@Test
 	void update_unknown_product_returns_404() {
-		FakeContext ctx = new FakeContext().path("product_id", UUID.randomUUID().toString()).path("stocks", "3");
+		String unknownId = UUID.randomUUID().toString();
+		FakeContext ctx = new FakeContext().path("product_id", unknownId).path("stocks", "3");
 
 		EndpointHandler.of(new UpdateProductOperator(inventory::setStocksOf)).handle(ctx);
 
-		assertNotFoundError(ctx);
+		assertError(ctx, HttpStatus.NOT_FOUND, unknownId);
 	}
 
 	@Test
@@ -167,7 +169,7 @@ class EndpointHandlerTest {
 
 		assertNull(first.response);
 		assertTrue(inventory.getProduct(refactoringId).isEmpty());
-		assertNotFoundError(second);
+		assertError(second, HttpStatus.NOT_FOUND, refactoringId.toString());
 	}
 
 	@Test
@@ -180,9 +182,9 @@ class EndpointHandlerTest {
 		EndpointHandler.of(new UpdateProductOperator(inventory::setStocksOf)).handle(update);
 		EndpointHandler.of(new DiscontinueOperator(inventory::discontinue)).handle(discontinue);
 
-		assertError(product, HttpStatus.BAD_REQUEST);
-		assertError(update, HttpStatus.BAD_REQUEST);
-		assertError(discontinue, HttpStatus.BAD_REQUEST);
+		assertError(product, HttpStatus.BAD_REQUEST, "abc");
+		assertError(update, HttpStatus.BAD_REQUEST, "abc");
+		assertError(discontinue, HttpStatus.BAD_REQUEST, "abc");
 	}
 
 	@Test
@@ -203,14 +205,16 @@ class EndpointHandlerTest {
 		assertError(ctx, HttpStatus.INTERNAL_SERVER_ERROR);
 	}
 
-	private static void assertNotFoundError(FakeContext ctx) {
-		assertError(ctx, HttpStatus.NOT_FOUND);
-	}
-
 	private static void assertError(FakeContext ctx, HttpStatus status) {
 		assertEquals(status, ctx.status);
 		assertTrue(ctx.response.contains("\"error\""));
 		assertTrue(ctx.response.contains("\"message\""));
+	}
+
+	// The wording is free; the message only has to name the value the client got wrong.
+	private static void assertError(FakeContext ctx, HttpStatus status, String offendingValue) {
+		assertError(ctx, status);
+		assertTrue(ctx.response.contains(offendingValue), () -> "message should mention " + offendingValue + ": " + ctx.response);
 	}
 
 	private static class FakeContext implements EndpointContext {

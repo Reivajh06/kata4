@@ -26,7 +26,7 @@ public class ObtainProductOperator implements EndpointOperator<Void, ObtainProdu
 		Optional<Product> product = productSupplier.apply(id);
 
 		if(product.isEmpty()) {
-			throw new EndpointException(HttpStatus.NOT_FOUND, "This product is not sold. Make sure to write the product name, brand an category correctly");
+			throw new EndpointException(HttpStatus.NOT_FOUND, "Product of id %s is not sold. Make sure to write the product's id correctly".formatted(id));
 		}
 
 		return new ObtainProductResponse(product.get());
