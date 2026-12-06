@@ -1,9 +1,9 @@
 package reivajh06.kata4.schemas.requests;
 
-import reivajh06.kata4.domain.model.Product;
+import java.util.UUID;
 
 public record UpdateProductRequest(
-		Product product,
+		UUID productId,
 		int stocks
 ) {
 }
