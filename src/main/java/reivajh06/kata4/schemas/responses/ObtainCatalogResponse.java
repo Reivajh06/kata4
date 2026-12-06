@@ -1,0 +1,10 @@
+package reivajh06.kata4.schemas.responses;
+
+import reivajh06.kata4.domain.model.Product;
+
+import java.util.List;
+
+public record ObtainCatalogResponse(
+		List<Product> products
+) {
+}
