@@ -9,13 +9,15 @@ import reivajh06.kata4.http.HttpStatus;
 import reivajh06.kata4.schemas.responses.ProductsByCategoryResponse;
 
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.function.Function;
 
 public class ProductsByCategoryOperator implements EndpointOperator<Void, ProductsByCategoryResponse> {
 
-	private final Function<ProductCategory, List<Product>> productRetriever;
+	private final Function<ProductCategory, Map<UUID, Product>> productRetriever;
 
-	public ProductsByCategoryOperator(Function<ProductCategory, List<Product>> productRetriever) {
+	public ProductsByCategoryOperator(Function<ProductCategory, Map<UUID, Product>> productRetriever) {
 		this.productRetriever = productRetriever;
 	}
 

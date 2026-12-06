@@ -33,10 +33,10 @@ public class Inventory {
 				.collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
 	}
 
-	public synchronized List<Product> productsByCategory(ProductCategory category) {
-		return catalog(false).values().stream()
-				.filter(p -> p.type() == category)
-				.toList();
+	public synchronized Map<UUID, Product> productsByCategory(ProductCategory category) {
+		return catalog(false).entrySet().stream()
+				.filter(e -> e.getValue().type() == category)
+				.collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
 	}
 
 	public synchronized UUID add(Product product) {

@@ -118,9 +118,9 @@
             <div class="io" data-io></div>
         </section>
 
-        <section class="endpoint" data-endpoint="stocks">
+        <section class="endpoint" data-endpoint="product">
             <div class="route"><span class="method GET">GET</span><span class="path" data-path></span></div>
-            <p class="desc">Obtain the stock of a product.</p>
+            <p class="desc">Obtain a product, with its stock, by its id.</p>
             <div class="controls">
                 <div class="grow"><label>Product</label><select data-product></select></div>
                 <button data-send>Send</button>
@@ -130,7 +130,7 @@
 
         <section class="endpoint" data-endpoint="update">
             <div class="route"><span class="method PUT">PUT</span><span class="path">/warehouse/catalog/update</span></div>
-            <p class="desc">Replace the catalog. Each product in the list adds one unit of stock.</p>
+            <p class="desc">Replace the catalog. Each product in the list gets a new id and the stock given in <code>stocks</code>.</p>
             <div class="io">
                 <div class="io-head">Request body</div>
                 <textarea id="updateBody" rows="14"></textarea>
@@ -140,16 +140,12 @@
         </section>
 
         <section class="endpoint" data-endpoint="updateProduct">
-            <div class="route"><span class="method PUT">PUT</span><span class="path">/warehouse/products/update</span></div>
+            <div class="route"><span class="method PUT">PUT</span><span class="path" data-path></span></div>
             <p class="desc">Set the stock of an existing product.</p>
             <div class="controls">
                 <div class="grow"><label>Product</label><select data-product></select></div>
                 <div style="width:110px"><label>Stock</label><input id="updateProductStock" type="number" min="0" value="10"></div>
                 <button data-send>Send</button>
-            </div>
-            <div class="io">
-                <div class="io-head">Request body</div>
-                <pre class="code" id="updateProductBody"></pre>
             </div>
             <div class="io" data-io></div>
         </section>
@@ -176,19 +172,18 @@
     const hue = c => (CATEGORIES.indexOf(c) * 7 * 18) % 360;
     const catTag = c => `<span class="cat" style="--h:${hue(c)}">${esc(pretty(c))}</span>`;
 
-    // Products are identified by name + brand + category, in that order in every path.
-    const productPath = p => [p.name, p.brand, p.type].map(encodeURIComponent).join("/");
     const routes = {
         catalog: () => ["GET", "/warehouse/catalog"],
         byCategory: c => ["GET", `/warehouse/catalog/${encodeURIComponent(c)}`],
-        stocks: p => ["GET", `/warehouse/stocks/${productPath(p)}`],
+        product: p => ["GET", `/warehouse/products/${p.id}`],
         update: () => ["PUT", "/warehouse/catalog/update"],
-        updateProduct: () => ["PUT", "/warehouse/products/update"],
-        discontinue: p => ["DELETE", `/warehouse/products/delete/${productPath(p)}`],
+        updateProduct: (p, stock) => ["PUT", `/warehouse/products/update/${p.id}/${stock}`],
+        discontinue: p => ["DELETE", `/warehouse/products/delete/${p.id}`],
     };
     const templates = {
-        stocks: "/warehouse/stocks/{name}/{brand}/{category}",
-        discontinue: "/warehouse/products/delete/{name}/{brand}/{category}",
+        product: "/warehouse/products/{product_id}",
+        updateProduct: "/warehouse/products/update/{product_id}/{stocks}",
+        discontinue: "/warehouse/products/delete/{product_id}",
     };
 
     async function call([method, path], body) {
@@ -199,62 +194,65 @@
         return { status: res.status, statusText: res.statusText, json };
     }
 
-    const p = (name, brand, type) => ({ name, type, brand });
+    // The catalog arrives as { id: product }; a plain list (no ids) is accepted too.
+    const toList = products => Array.isArray(products) ? products : Object.entries(products ?? {}).map(([id, prod]) => ({ id, ...prod }));
+    const withoutId = ({ id, ...prod }) => prod;
+
+    const p = (name, brand, type, stocks) => ({ name, type, brand, stocks });
     const sampleInventory = [
-        [p("Clean Code", "Prentice Hall", "BOOKS"), 12],
-        [p("Ports and Adapters: The Dilemma", "Inkwell Press", "BOOKS"), 7],
-        [p("Chess Gambit", "Opening Moves", "BOOKS"), 4],
-        [p("Laptop Pro 14", "Nimbus", "COMPUTERS_AND_ACCESSORIES"), 5],
-        [p("Mechanical Keyboard", "Orbit", "COMPUTERS_AND_ACCESSORIES"), 9],
-        [p("Noise Cancelling Headphones", "Sonora", "ELECTRONICS"), 3],
-        [p("Pixel Quest", "Lumen Games", "VIDEO_GAMES"), 6],
-        [p("Wooden Chess Set", "Opening Moves", "TOYS_AND_GAMES"), 2],
-        [p("Espresso Maker", "Forge & Co", "HOME_AND_KITCHEN"), 4],
-        [p("Trail Running Shoes", "Stride", "SHOES_AND_ACCESSORIES"), 8],
-        [p("Desk Lamp", "Lumo", "FURNITURE"), 1],
+        p("Clean Code", "Prentice Hall", "BOOKS", 12),
+        p("Ports and Adapters: The Dilemma", "Inkwell Press", "BOOKS", 7),
+        p("Chess Gambit", "Opening Moves", "BOOKS", 4),
+        p("Laptop Pro 14", "Nimbus", "COMPUTERS_AND_ACCESSORIES", 5),
+        p("Mechanical Keyboard", "Orbit", "COMPUTERS_AND_ACCESSORIES", 9),
+        p("Noise Cancelling Headphones", "Sonora", "ELECTRONICS", 3),
+        p("Pixel Quest", "Lumen Games", "VIDEO_GAMES", 6),
+        p("Wooden Chess Set", "Opening Moves", "TOYS_AND_GAMES", 2),
+        p("Espresso Maker", "Forge & Co", "HOME_AND_KITCHEN", 4),
+        p("Trail Running Shoes", "Stride", "SHOES_AND_ACCESSORIES", 8),
+        p("Desk Lamp", "Lumo", "FURNITURE", 1),
     ];
-    const sampleBody = JSON.stringify({ products: sampleInventory.flatMap(([prod, units]) => Array(units).fill(prod)) }, null, 2);
+    const sampleBody = JSON.stringify({ products: sampleInventory }, null, 2);
     $("updateBody").value = sampleBody;
 
-    let products = [], stocks = [];
+    let products = [];
     const cardOf = name => document.querySelector(`[data-endpoint="${name}"]`);
-    const selected = card => products[card.querySelector("[data-product]")?.value];
+    const selected = card => products.find(prod => prod.id === card.querySelector("[data-product]")?.value);
+    const stockInput = () => Number($("updateProductStock").value);
 
     function updatePaths() {
         document.querySelectorAll("[data-endpoint] [data-path]").forEach(el => {
-            const card = el.closest("[data-endpoint]"), prod = selected(card);
-            el.textContent = prod ? routes[card.dataset.endpoint](prod)[1] : templates[card.dataset.endpoint];
+            const card = el.closest("[data-endpoint]"), name = card.dataset.endpoint, prod = selected(card);
+            if (name === "byCategory") return;
+            el.textContent = prod ? routes[name](prod, stockInput())[1] : templates[name];
         });
         cardOf("byCategory").querySelector("[data-path]").textContent = routes.byCategory($("byCategorySelect").value)[1];
-        const prod = selected(cardOf("updateProduct"));
-        $("updateProductBody").textContent = prod ? updateProductBody(prod, Number($("updateProductStock").value)) : "";
     }
 
-    const updateProductBody = (product, stock) => JSON.stringify({ product, stock }, null, 2);
-    const setStock = (product, stock) => call(routes.updateProduct(), updateProductBody(product, stock));
-
+    // The table always comes from GET /catalog, which carries the ids the row actions need;
+    // the category filter is applied here, and its endpoint call is shown in the category card.
     async function renderCatalog() {
         const category = $("categoryFilter").value;
-        const { json } = await call(category ? routes.byCategory(category) : routes.catalog());
-        products = json?.products ?? [];
-        stocks = await Promise.all(products.map(prod => call(routes.stocks(prod)).then(r => r.json?.stocks ?? "?")));
-        $("catalog").innerHTML = products.map((prod, i) => `
+        const { json } = await call(routes.catalog());
+        products = toList(json?.products);
+        const shown = category ? products.filter(prod => prod.type === category) : products;
+        $("catalog").innerHTML = shown.map(prod => `
       <tr>
         <td class="name">${esc(prod.name)}</td>
         <td>${esc(prod.brand)}</td>
         <td>${catTag(prod.type)}</td>
-        <td class="num ${stocks[i] < 2 ? "low" : ""}">${stocks[i]}</td>
+        <td class="num ${prod.stocks < 2 ? "low" : ""}">${esc(prod.stocks)}</td>
         <td><div class="row-actions">
-          <button class="step" data-act="remove" data-i="${i}" title="Remove one unit">−</button>
-          <button class="step" data-act="add" data-i="${i}" title="Add one unit">+</button>
-          <button class="danger" data-act="discontinue" data-i="${i}">Discontinue</button>
+          <button class="step" data-act="remove" data-id="${esc(prod.id)}" title="Remove one unit">−</button>
+          <button class="step" data-act="add" data-id="${esc(prod.id)}" title="Add one unit">+</button>
+          <button class="danger" data-act="discontinue" data-id="${esc(prod.id)}">Discontinue</button>
         </div></td>
       </tr>`).join("") || `<tr><td colspan="5" style="color:var(--muted)">${category ? "No products in this category." : "The warehouse is empty. Add a product or send a PUT /warehouse/catalog/update to fill it."}</td></tr>`;
 
         document.querySelectorAll("[data-product]").forEach(sel => {
             const kept = sel.value;
-            sel.innerHTML = products.map((prod, i) => `<option value="${i}">${esc(prod.name)} · ${esc(prod.brand)}</option>`).join("");
-            if (kept && kept < products.length) sel.value = kept;
+            sel.innerHTML = products.map(prod => `<option value="${esc(prod.id)}">${esc(prod.name)} · ${esc(prod.brand)}</option>`).join("");
+            if (products.some(prod => prod.id === kept)) sel.value = kept;
         });
         updatePaths();
     }
@@ -268,9 +266,9 @@
     const handlers = {
         catalog: () => call(routes.catalog()),
         byCategory: () => call(routes.byCategory($("byCategorySelect").value)),
-        stocks: card => call(routes.stocks(selected(card))),
+        product: card => call(routes.product(selected(card))),
         update: () => call(routes.update(), $("updateBody").value),
-        updateProduct: card => setStock(selected(card), Number($("updateProductStock").value)),
+        updateProduct: card => call(routes.updateProduct(selected(card), stockInput())),
         discontinue: card => call(routes.discontinue(selected(card))),
     };
 
@@ -288,9 +286,9 @@
     $("updateProductStock").addEventListener("input", updatePaths);
 
     // shortcut: there is no endpoint to create a single product, so "Add product" resends the whole catalog
-    // through PUT /warehouse/catalog/update plus the new units; switch once a create-product endpoint exists.
+    // through PUT /warehouse/catalog/update plus the new one (every product gets a new id); switch once a create-product endpoint exists.
     function putCatalog(change) {
-        const list = products.flatMap((prod, i) => Array(Number(stocks[i]) || 0).fill(prod));
+        const list = products.map(withoutId);
         change(list);
         $("updateBody").value = JSON.stringify({ products: list }, null, 2);
         return mirror("update", () => handlers.update());
@@ -309,14 +307,14 @@
     };
 
     $("catalog").onclick = e => {
-        const { act, i } = e.target.dataset;
+        const { act, id } = e.target.dataset;
         if (!act) return;
-        const prod = products[i];
+        const prod = products.find(p => p.id === id);
         if (act === "add" || act === "remove") {
-            const stock = Number(stocks[i]) + (act === "add" ? 1 : -1);
-            const sel = cardOf("updateProduct").querySelector("[data-product]");
-            sel.value = i; $("updateProductStock").value = stock; updatePaths();
-            mirror("updateProduct", () => setStock(prod, stock));
+            const stock = Math.max(0, prod.stocks + (act === "add" ? 1 : -1));
+            cardOf("updateProduct").querySelector("[data-product]").value = id;
+            $("updateProductStock").value = stock; updatePaths();
+            mirror("updateProduct", () => call(routes.updateProduct(prod, stock)));
         }
         if (act === "discontinue" && confirm(`Discontinue "${prod.name}"?`)) {
             cardOf("discontinue").querySelector("[data-path]").textContent = routes.discontinue(prod)[1];
@@ -328,7 +326,6 @@
     $("addCategory").innerHTML = $("byCategorySelect").innerHTML = categoryOptions;
     $("categoryFilter").innerHTML += categoryOptions;
     $("byCategorySelect").addEventListener("change", updatePaths);
-    // Filtering the table goes through the same endpoint, so its call shows in the category card too.
     $("categoryFilter").onchange = () => {
         const category = $("categoryFilter").value;
         if (!category) return renderCatalog();
@@ -337,13 +334,13 @@
     };
     $("addForm").onsubmit = e => {
         e.preventDefault();
-        const prod = p($("addName").value.trim(), $("addBrand").value.trim(), $("addCategory").value);
-        putCatalog(list => list.push(...Array(Number($("addUnits").value)).fill(prod)));
+        const prod = p($("addName").value.trim(), $("addBrand").value.trim(), $("addCategory").value, Number($("addUnits").value));
+        putCatalog(list => list.push(prod));
         e.target.reset();
     };
 
     renderCatalog().catch(() => {
-        $("catalog").innerHTML = `<tr><td colspan="4" style="color:var(--bad)">Could not reach the server. Run Main and open http://localhost:5001</td></tr>`;
+        $("catalog").innerHTML = `<tr><td colspan="5" style="color:var(--bad)">Could not reach the server. Run Main and open http://localhost:5001</td></tr>`;
     });
 </script>
 </body>
