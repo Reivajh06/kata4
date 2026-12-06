@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Warehouse</title>
+    <style>
+        :root {
+            --bg: #f5f4f0; --panel: #fff; --ink: #1d1d1b; --muted: #6b6a65;
+            --line: #e2e0d9; --bad: #b91c1c; --ok: #15803d; --code-bg: #1e1e1c; --code-ink: #e8e6df;
+            --get: #2563eb; --post: #15803d; --put: #c2410c; --delete: #b91c1c;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+        header { padding: 18px 24px; border-bottom: 1px solid var(--line); background: var(--panel); display: flex; align-items: baseline; gap: 12px; }
+        header h1 { margin: 0; font-size: 24px; }
+        header span { color: var(--muted); font-size: 14px; }
+        main { padding: 20px 24px; max-width: 1280px; margin: auto; display: flex; flex-direction: column; gap: 20px; }
+        @media (max-width: 700px) { main { padding: 16px; } }
+        h2 { margin: 0; font-size: 20px; }
+        .section-title { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 8px 0 -8px; }
+        section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+        input, select, button, textarea { font: inherit; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); min-width: 0; }
+        button { cursor: pointer; background: var(--ink); color: #fff; border-color: var(--ink); font-weight: 600; }
+        button.ghost { background: #fff; color: var(--ink); border-color: var(--line); }
+        button:hover { opacity: .85; }
+        label { font-size: 14px; color: var(--muted); display: block; margin-bottom: 4px; }
+
+        /* Catalog */
+        .table-wrap { overflow-x: auto; margin-top: 12px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+        th { font-size: 14px; color: var(--muted); font-weight: 500; }
+        td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+        td.name { font-weight: 600; }
+        tr.discontinued td.name, tr.discontinued td.num { color: var(--muted); text-decoration: line-through; }
+        .cat { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+            background: hsl(var(--h) 80% 93%); color: hsl(var(--h) 65% 30%); }
+        .cat::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: hsl(var(--h) 65% 48%); }
+        .status-pill { font-size: 13px; padding: 2px 8px; border-radius: 4px; background: var(--bg); color: var(--muted); }
+        .low { color: var(--bad); font-weight: 700; }
+        .add-form { margin-top: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+        .row-actions { display: flex; gap: 6px; justify-content: flex-end; }
+        .row-actions button { padding: 4px 12px; }
+        .row-actions .step { background: #fff; color: var(--ink); border-color: var(--line); min-width: 36px; }
+        .row-actions .danger { background: #fff; color: var(--bad); border-color: #f3c4c4; }
+
+        /* Endpoint cards */
+        .endpoints { display: grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); gap: 20px; }
+        @media (max-width: 560px) { .endpoints { grid-template-columns: 1fr; } }
+        .endpoint { display: flex; flex-direction: column; gap: 14px; }
+        .route { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .method { font: 700 13px ui-monospace, monospace; color: #fff; padding: 4px 10px; border-radius: 5px; }
+        .method.GET { background: var(--get); } .method.POST { background: var(--post); }
+        .method.PUT { background: var(--put); } .method.DELETE { background: var(--delete); }
+        .path { font: 15px ui-monospace, monospace; word-break: break-all; }
+        .desc { margin: 0; color: var(--muted); font-size: 15px; }
+        .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+        .controls > .grow { flex: 1; min-width: 160px; }
+        .controls select, .controls input { width: 100%; }
+        textarea { width: 100%; min-height: 120px; font: 14px/1.4 ui-monospace, monospace; resize: vertical; }
+        .io { display: grid; gap: 10px; }
+        .io-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+        .code { margin: 0; background: var(--code-bg); color: var(--code-ink); border-radius: 8px; padding: 12px 14px; font: 13.5px/1.5 ui-monospace, monospace; max-height: 260px; overflow: auto; white-space: pre; }
+        .code.empty { color: #8a887f; font-style: italic; }
+        .http { font: 700 13px ui-monospace, monospace; padding: 2px 8px; border-radius: 4px; text-transform: none; letter-spacing: 0; }
+        .http.ok { background: #dcfce7; color: var(--ok); } .http.err { background: #fee2e2; color: var(--bad); }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Warehouse</h1>
+    <span>Kata 4 · Javalin web service</span>
+</header>
+
+
+<main>
+    <section>
+        <div class="route" style="justify-content:space-between">
+            <h2>Catalog</h2>
+            <div class="controls">
+                <button type="button" class="ghost" id="loadSample">Load sample inventory</button>
+                <select id="categoryFilter" aria-label="Filter by category"><option value="">All categories</option></select>
+            </div>
+        </div>
+        <form class="controls add-form" id="addForm">
+            <div class="grow"><label>Name</label><input id="addName" required></div>
+            <div class="grow"><label>Brand</label><input id="addBrand" required></div>
+            <div class="grow"><label>Category</label><select id="addCategory"></select></div>
+            <div style="width:90px"><label>Units</label><input id="addUnits" type="number" min="1" value="1" required></div>
+            <button>Add product</button>
+        </form>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Name</th><th>Brand</th><th>Category</th><th class="num">Stock</th><th></th></tr></thead>
+                <tbody id="catalog"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="section-title">API endpoints</div>
+    <div class="endpoints">
+
+        <section class="endpoint" data-endpoint="catalog">
+            <div class="route"><span class="method GET">GET</span><span class="path">/warehouse/catalog</span></div>
+            <p class="desc">Obtain the products currently in stock.</p>
+            <div class="controls"><button data-send>Send</button></div>
+            <div class="io" data-io></div>
+        </section>
+
+        <section class="endpoint" data-endpoint="byCategory">
+            <div class="route"><span class="method GET">GET</span><span class="path" data-path></span></div>
+            <p class="desc">Obtain the products of a category.</p>
+            <div class="controls">
+                <div class="grow"><label>Category</label><select id="byCategorySelect"></select></div>
+                <button data-send>Send</button>
+            </div>
+            <div class="io" data-io></div>
+        </section>
+
+        <section class="endpoint" data-endpoint="stocks">
+            <div class="route"><span class="method GET">GET</span><span class="path" data-path></span></div>
+            <p class="desc">Obtain the stock of a product.</p>
+            <div class="controls">
+                <div class="grow"><label>Product</label><select data-product></select></div>
+                <button data-send>Send</button>
+            </div>
+            <div class="io" data-io></div>
+        </section>
+
+        <section class="endpoint" data-endpoint="update">
+            <div class="route"><span class="method PUT">PUT</span><span class="path">/warehouse/catalog/update</span></div>
+            <p class="desc">Replace the catalog. Each product in the list adds one unit of stock.</p>
+            <div class="io">
+                <div class="io-head">Request body</div>
+                <textarea id="updateBody" rows="14"></textarea>
+            </div>
+            <div class="controls"><button data-send>Send</button></div>
+            <div class="io" data-io></div>
+        </section>
+
+        <section class="endpoint" data-endpoint="updateProduct">
+            <div class="route"><span class="method PUT">PUT</span><span class="path">/warehouse/products/update</span></div>
+            <p class="desc">Set the stock of an existing product.</p>
+            <div class="controls">
+                <div class="grow"><label>Product</label><select data-product></select></div>
+                <div style="width:110px"><label>Stock</label><input id="updateProductStock" type="number" min="0" value="10"></div>
+                <button data-send>Send</button>
+            </div>
+            <div class="io">
+                <div class="io-head">Request body</div>
+                <pre class="code" id="updateProductBody"></pre>
+            </div>
+            <div class="io" data-io></div>
+        </section>
+
+        <section class="endpoint" data-endpoint="discontinue">
+            <div class="route"><span class="method DELETE">DELETE</span><span class="path" data-path></span></div>
+            <p class="desc">Discontinue a product, removing it from the warehouse.</p>
+            <div class="controls">
+                <div class="grow"><label>Product</label><select data-product></select></div>
+                <button data-send>Send</button>
+            </div>
+            <div class="io" data-io></div>
+        </section>
+
+    </div>
+</main>
+
+<script>
+    const CATEGORIES = ["ELECTRONICS","COMPUTERS_AND_ACCESSORIES","BOOKS","VIDEO_GAMES","CLOTHING","SHOES_AND_ACCESSORIES","HOME_AND_KITCHEN","FURNITURE","BEAUTY_AND_PERSONAL_CARE","HEALTH","SPORTS_AND_OUTDOORS","TOYS_AND_GAMES","FOOD_AND_BEVERAGES","PET_SUPPLIES","AUTOMOTIVE","TOOLS_AND_HARDWARE","OFFICE_SUPPLIES","GARDEN_AND_OUTDOORS","MUSIC_AND_MOVIES","OTHER"];
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+    const pretty = c => c.charAt(0) + c.slice(1).toLowerCase().replaceAll("_", " ");
+    // Spread the 20 categories around the colour wheel; 7 is coprime with 20 so neighbours get distant hues.
+    const hue = c => (CATEGORIES.indexOf(c) * 7 * 18) % 360;
+    const catTag = c => `<span class="cat" style="--h:${hue(c)}">${esc(pretty(c))}</span>`;
+
+    // Products are identified by name + brand + category, in that order in every path.
+    const productPath = p => [p.name, p.brand, p.type].map(encodeURIComponent).join("/");
+    const routes = {
+        catalog: () => ["GET", "/warehouse/catalog"],
+        byCategory: c => ["GET", `/warehouse/catalog/${encodeURIComponent(c)}`],
+        stocks: p => ["GET", `/warehouse/stocks/${productPath(p)}`],
+        update: () => ["PUT", "/warehouse/catalog/update"],
+        updateProduct: () => ["PUT", "/warehouse/products/update"],
+        discontinue: p => ["DELETE", `/warehouse/products/delete/${productPath(p)}`],
+    };
+    const templates = {
+        stocks: "/warehouse/stocks/{name}/{brand}/{category}",
+        discontinue: "/warehouse/products/delete/{name}/{brand}/{category}",
+    };
+
+    async function call([method, path], body) {
+        const res = await fetch(path, { method, body });
+        const text = await res.text();
+        let json = null;
+        try { json = text ? JSON.parse(text) : null; } catch { json = text; }
+        return { status: res.status, statusText: res.statusText, json };
+    }
+
+    const p = (name, brand, type) => ({ name, type, brand });
+    const sampleInventory = [
+        [p("Clean Code", "Prentice Hall", "BOOKS"), 12],
+        [p("Ports and Adapters: The Dilemma", "Inkwell Press", "BOOKS"), 7],
+        [p("Chess Gambit", "Opening Moves", "BOOKS"), 4],
+        [p("Laptop Pro 14", "Nimbus", "COMPUTERS_AND_ACCESSORIES"), 5],
+        [p("Mechanical Keyboard", "Orbit", "COMPUTERS_AND_ACCESSORIES"), 9],
+        [p("Noise Cancelling Headphones", "Sonora", "ELECTRONICS"), 3],
+        [p("Pixel Quest", "Lumen Games", "VIDEO_GAMES"), 6],
+        [p("Wooden Chess Set", "Opening Moves", "TOYS_AND_GAMES"), 2],
+        [p("Espresso Maker", "Forge & Co", "HOME_AND_KITCHEN"), 4],
+        [p("Trail Running Shoes", "Stride", "SHOES_AND_ACCESSORIES"), 8],
+        [p("Desk Lamp", "Lumo", "FURNITURE"), 1],
+    ];
+    const sampleBody = JSON.stringify({ products: sampleInventory.flatMap(([prod, units]) => Array(units).fill(prod)) }, null, 2);
+    $("updateBody").value = sampleBody;
+
+    let products = [], stocks = [];
+    const cardOf = name => document.querySelector(`[data-endpoint="${name}"]`);
+    const selected = card => products[card.querySelector("[data-product]")?.value];
+
+    function updatePaths() {
+        document.querySelectorAll("[data-endpoint] [data-path]").forEach(el => {
+            const card = el.closest("[data-endpoint]"), prod = selected(card);
+            el.textContent = prod ? routes[card.dataset.endpoint](prod)[1] : templates[card.dataset.endpoint];
+        });
+        cardOf("byCategory").querySelector("[data-path]").textContent = routes.byCategory($("byCategorySelect").value)[1];
+        const prod = selected(cardOf("updateProduct"));
+        $("updateProductBody").textContent = prod ? updateProductBody(prod, Number($("updateProductStock").value)) : "";
+    }
+
+    const updateProductBody = (product, stock) => JSON.stringify({ product, stock }, null, 2);
+    const setStock = (product, stock) => call(routes.updateProduct(), updateProductBody(product, stock));
+
+    async function renderCatalog() {
+        const category = $("categoryFilter").value;
+        const { json } = await call(category ? routes.byCategory(category) : routes.catalog());
+        products = json?.products ?? [];
+        stocks = await Promise.all(products.map(prod => call(routes.stocks(prod)).then(r => r.json?.stocks ?? "?")));
+        $("catalog").innerHTML = products.map((prod, i) => `
+      <tr>
+        <td class="name">${esc(prod.name)}</td>
+        <td>${esc(prod.brand)}</td>
+        <td>${catTag(prod.type)}</td>
+        <td class="num ${stocks[i] < 2 ? "low" : ""}">${stocks[i]}</td>
+        <td><div class="row-actions">
+          <button class="step" data-act="remove" data-i="${i}" title="Remove one unit">−</button>
+          <button class="step" data-act="add" data-i="${i}" title="Add one unit">+</button>
+          <button class="danger" data-act="discontinue" data-i="${i}">Discontinue</button>
+        </div></td>
+      </tr>`).join("") || `<tr><td colspan="5" style="color:var(--muted)">${category ? "No products in this category." : "The warehouse is empty. Add a product or send a PUT /warehouse/catalog/update to fill it."}</td></tr>`;
+
+        document.querySelectorAll("[data-product]").forEach(sel => {
+            const kept = sel.value;
+            sel.innerHTML = products.map((prod, i) => `<option value="${i}">${esc(prod.name)} · ${esc(prod.brand)}</option>`).join("");
+            if (kept && kept < products.length) sel.value = kept;
+        });
+        updatePaths();
+    }
+
+    function showResponse(card, { status, statusText, json }) {
+        card.querySelector("[data-io]").innerHTML = `
+    <div class="io-head">Response <span class="http ${status < 400 ? "ok" : "err"}">${status} ${esc(statusText)}</span></div>
+    <pre class="code ${json === null ? "empty" : ""}">${json === null ? "(empty body)" : esc(JSON.stringify(json, null, 2))}</pre>`;
+    }
+
+    const handlers = {
+        catalog: () => call(routes.catalog()),
+        byCategory: () => call(routes.byCategory($("byCategorySelect").value)),
+        stocks: card => call(routes.stocks(selected(card))),
+        update: () => call(routes.update(), $("updateBody").value),
+        updateProduct: card => setStock(selected(card), Number($("updateProductStock").value)),
+        discontinue: card => call(routes.discontinue(selected(card))),
+    };
+
+    document.querySelectorAll("[data-endpoint]").forEach(card => {
+        card.querySelector("[data-io]").innerHTML = `<div class="io-head">Response</div><pre class="code empty">Press Send to call the endpoint</pre>`;
+        card.querySelector("[data-send]").onclick = async () => {
+            if (card.querySelector("[data-product]") && !selected(card)) return;
+            try { showResponse(card, await handlers[card.dataset.endpoint](card)); }
+            catch (e) { showResponse(card, { status: 0, statusText: "Network error", json: e.message }); }
+            renderCatalog();
+        };
+        card.querySelector("[data-product]")?.addEventListener("change", updatePaths);
+    });
+
+    $("updateProductStock").addEventListener("input", updatePaths);
+
+    // shortcut: there is no endpoint to create a single product, so "Add product" resends the whole catalog
+    // through PUT /warehouse/catalog/update plus the new units; switch once a create-product endpoint exists.
+    function putCatalog(change) {
+        const list = products.flatMap((prod, i) => Array(Number(stocks[i]) || 0).fill(prod));
+        change(list);
+        $("updateBody").value = JSON.stringify({ products: list }, null, 2);
+        return mirror("update", () => handlers.update());
+    }
+
+    // Run an endpoint call from the UI and show it in that endpoint's card, so the video shows the same API.
+    async function mirror(endpoint, fn) {
+        try { showResponse(cardOf(endpoint), await fn()); }
+        catch (e) { showResponse(cardOf(endpoint), { status: 0, statusText: "Network error", json: e.message }); }
+        await renderCatalog();
+    }
+
+    $("loadSample").onclick = () => {
+        $("updateBody").value = sampleBody;
+        mirror("update", () => handlers.update());
+    };
+
+    $("catalog").onclick = e => {
+        const { act, i } = e.target.dataset;
+        if (!act) return;
+        const prod = products[i];
+        if (act === "add" || act === "remove") {
+            const stock = Number(stocks[i]) + (act === "add" ? 1 : -1);
+            const sel = cardOf("updateProduct").querySelector("[data-product]");
+            sel.value = i; $("updateProductStock").value = stock; updatePaths();
+            mirror("updateProduct", () => setStock(prod, stock));
+        }
+        if (act === "discontinue" && confirm(`Discontinue "${prod.name}"?`)) {
+            cardOf("discontinue").querySelector("[data-path]").textContent = routes.discontinue(prod)[1];
+            mirror("discontinue", () => call(routes.discontinue(prod)));
+        }
+    };
+
+    const categoryOptions = CATEGORIES.map(c => `<option value="${c}">${pretty(c)}</option>`).join("");
+    $("addCategory").innerHTML = $("byCategorySelect").innerHTML = categoryOptions;
+    $("categoryFilter").innerHTML += categoryOptions;
+    $("byCategorySelect").addEventListener("change", updatePaths);
+    // Filtering the table goes through the same endpoint, so its call shows in the category card too.
+    $("categoryFilter").onchange = () => {
+        const category = $("categoryFilter").value;
+        if (!category) return renderCatalog();
+        $("byCategorySelect").value = category;
+        mirror("byCategory", () => call(routes.byCategory(category)));
+    };
+    $("addForm").onsubmit = e => {
+        e.preventDefault();
+        const prod = p($("addName").value.trim(), $("addBrand").value.trim(), $("addCategory").value);
+        putCatalog(list => list.push(...Array(Number($("addUnits").value)).fill(prod)));
+        e.target.reset();
+    };
+
+    renderCatalog().catch(() => {
+        $("catalog").innerHTML = `<tr><td colspan="4" style="color:var(--bad)">Could not reach the server. Run Main and open http://localhost:5001</td></tr>`;
+    });
+</script>
+</body>
+</html>
