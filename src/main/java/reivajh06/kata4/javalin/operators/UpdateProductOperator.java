@@ -30,7 +30,7 @@ public class UpdateProductOperator implements EndpointOperator<Void, Void> {
 
 		if(stocks < 0) throw new EndpointException(HttpStatus.BAD_REQUEST, "Cannot update product's stocks with a stock quantity less than zero");
 		if(!productUpdater.test(productId, stocks)) {
-			throw new EndpointException(HttpStatus.NOT_FOUND, "Failed to update product with id %s with stock quantity of %s".formatted(productId, stocks));
+			throw new EndpointException(HttpStatus.NOT_FOUND, "Failed to update product with id %s with stock quantity of %s as the product has not been found".formatted(productId, stocks));
 		}
 
 		return null;

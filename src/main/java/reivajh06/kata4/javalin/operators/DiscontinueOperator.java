@@ -21,7 +21,7 @@ public class DiscontinueOperator implements EndpointOperator<Void, Void> {
 		UUID id = ctx.uuidPathParam("product_id");
 
 		if(!discontinueOperation.test(id)) {
-			throw new EndpointException(HttpStatus.NOT_FOUND, "This product is already discontinued or has never been sold");
+			throw new EndpointException(HttpStatus.NOT_FOUND, "Product of id %s is already discontinued or has never been sold".formatted(id));
 		}
 
 		return null;
