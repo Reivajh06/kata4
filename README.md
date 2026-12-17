@@ -307,7 +307,6 @@ Each repetition rebuilds the same service, keeping the domain, the operations an
 
 ## Explanatory video
 
-> [!WARNING]
-> **Video link: pending publication.** The video must last no more than **7 minutes**, and its link must be added here before final submission.
+[video link](https://youtu.be/yWeV5NeAqRo)
 
 <p align="right"><a href="#kata-4--warehouse-web-service-with-javalin">↑ Back to top</a></p>
